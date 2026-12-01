@@ -1402,6 +1402,14 @@ async function init() {
   } catch {
     // ignore
   }
+  const handleHash = () => {
+    const hash = window.location.hash.toLowerCase();
+    if (hash === "#auditor" || hash === "#audit") {
+      setMode("auditor");
+    }
+  };
+  handleHash();
+  window.addEventListener("hashchange", handleHash);
   refreshAllViews();
 }
 

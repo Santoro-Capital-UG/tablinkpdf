@@ -70,6 +70,8 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
   const coreJs = fs.readFileSync(path.join(SITE_DIR, "core.js"), "utf8");
   const bundleJs = fs.readFileSync(path.join(SITE_DIR, "samples_bundle.js"), "utf8");
   const guideHtml = fs.readFileSync(path.join(SITE_DIR, "canva-200-page-limit-goodnotes-hyperlinks.html"), "utf8");
+  const checkerHtml = fs.readFileSync(path.join(SITE_DIR, "goodnotes-broken-link-checker-free.html"), "utf8");
+  const llmsTxt = fs.readFileSync(path.join(SITE_DIR, "llms.txt"), "utf8");
 
   assert.match(
     html,
@@ -81,8 +83,14 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
     /content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';"/,
     "canva-200-page-limit-goodnotes-hyperlinks.html must contain exact strict Zero-Upload CSP"
   );
+  assert.match(
+    checkerHtml,
+    /content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';"/,
+    "goodnotes-broken-link-checker-free.html must contain exact strict Zero-Upload CSP"
+  );
   assert.match(html, /<meta name="color-scheme" content="light dark">/, "Missing color-scheme meta tag in index.html");
   assert.match(guideHtml, /<meta name="color-scheme" content="light dark">/, "Missing color-scheme meta tag in guide");
+  assert.match(checkerHtml, /<meta name="color-scheme" content="light dark">/, "Missing color-scheme meta tag in checker");
   assert.match(css, /color-scheme:\s*light dark;/, "Missing :root color-scheme light dark");
   assert.match(html, /<dialog[^>]+closedby="any"/, "Missing accessible <dialog closedby='any'>");
   assert.match(appJs, /e\.target === el\.proDialog/, "Missing Safari backdrop click fallback for <dialog>");
@@ -90,6 +98,8 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
   const siteFiles = {
     "index.html": html,
     "canva-200-page-limit-goodnotes-hyperlinks.html": guideHtml,
+    "goodnotes-broken-link-checker-free.html": checkerHtml,
+    "llms.txt": llmsTxt,
     "styles.css": css,
     "app.js": appJs,
     "core.js": coreJs,

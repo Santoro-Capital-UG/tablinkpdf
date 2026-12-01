@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';">
+  <title>Free GoodNotes Broken Hyperlink Checker &amp; Planner Touch Target Auditor — TabLinkPDF</title>
+  <meta name="description" content="Free GoodNotes broken hyperlink checker: diagnose broken links, fix shifted links in GoodNotes 6 Canva PDFs, and audit 36pt touch targets on iPad planners. 100% offline zero-upload tool.">
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    .article-wrap {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 2.5rem 1.25rem 4rem;
+    }
+    .article-header {
+      margin-bottom: 2.5rem;
+      border-bottom: 1px solid var(--border-color, #e2e8f0);
+      padding-bottom: 2rem;
+    }
+    .article-meta {
+      display: flex;
+      gap: 1rem;
+      color: var(--text-muted, #64748b);
+      font-size: 0.9rem;
+      margin-top: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .article-content h2 {
+      margin-top: 2.25rem;
+      margin-bottom: 0.75rem;
+      font-size: 1.5rem;
+      color: var(--heading-color, #0f172a);
+    }
+    .article-content h3 {
+      margin-top: 1.5rem;
+      margin-bottom: 0.5rem;
+      font-size: 1.2rem;
+    }
+    .article-content p, .article-content li {
+      line-height: 1.7;
+      color: var(--text-body, #334155);
+      font-size: 1.05rem;
+    }
+    .article-content ul, .article-content ol {
+      padding-left: 1.5rem;
+      margin: 1rem 0;
+    }
+    .callout-box {
+      background: var(--card-bg, #f8fafc);
+      border-left: 4px solid var(--c-primary, #2563eb);
+      padding: 1.25rem 1.5rem;
+      border-radius: 0 8px 8px 0;
+      margin: 1.75rem 0;
+    }
+    .callout-box.warn {
+      border-left-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .comparison-table-wrap {
+      overflow-x: auto;
+      margin: 2rem 0;
+    }
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.95rem;
+    }
+    .comparison-table th, .comparison-table td {
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--border-color, #cbd5e1);
+    }
+    .comparison-table th {
+      background: var(--th-bg, #f1f5f9);
+      font-weight: 600;
+    }
+    .cta-banner {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      padding: 2.5rem 2rem;
+      border-radius: 12px;
+      text-align: center;
+      margin: 3rem 0;
+    }
+    .cta-banner h2 {
+      color: #ffffff;
+      margin-top: 0;
+      font-size: 1.8rem;
+    }
+    .cta-banner p {
+      color: rgba(255, 255, 255, 0.9);
+      max-width: 650px;
+      margin: 0.5rem auto 1.5rem;
+    }
+    .cta-btn-white {
+      background: #ffffff;
+      color: #1d4ed8;
+      font-weight: 700;
+      padding: 0.85rem 1.75rem;
+      border-radius: 8px;
+      display: inline-block;
+      text-decoration: none;
+      transition: transform 0.15s ease;
+    }
+    .cta-btn-white:hover {
+      transform: translateY(-2px);
+    }
+    .faq-item {
+      margin-bottom: 1.25rem;
+      border: 1px solid var(--border-color, #e2e8f0);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      background: var(--card-bg, #ffffff);
+    }
+    .faq-item summary {
+      font-weight: 600;
+      font-size: 1.1rem;
+      cursor: pointer;
+    }
+    .faq-item p {
+      margin-top: 0.75rem;
+      margin-bottom: 0;
+    }
+    .checklist-card {
+      background: var(--card-bg, #ffffff);
+      border: 1px solid var(--border-color, #e2e8f0);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin: 1.5rem 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar" role="banner">
+    <div class="brand-wrap">
+      <div class="brand-mark" aria-hidden="true">TL</div>
+      <div>
+        <div class="brand-title"><a href="./index.html" style="color: inherit; text-decoration: none;">TabLinkPDF <span class="brand-tag">Studio</span></a></div>
+        <div class="brand-sub">Free GoodNotes Broken Hyperlink Checker &amp; Touch Target Auditor</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a href="./index.html#auditor" class="btn btn-primary btn-sm">Launch Free Auditor</a>
+      <a href="./canva-200-page-limit-goodnotes-hyperlinks.html" class="btn btn-ghost btn-sm">Canva Guide</a>
+      <a href="https://github.com/Santoro-Capital-UG/tablinkpdf" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">GitHub</a>
+      <div class="trust-badge" title="Strict Content-Security-Policy: connect-src 'none'. Your PDFs never leave your device.">
+        <span class="trust-dot" aria-hidden="true"></span>
+        <span>100% Local · Zero-Upload</span>
+      </div>
+    </div>
+  </header>
+
+  <article class="article-wrap" role="main">
+    <header class="article-header">
+      <h1>Free GoodNotes Broken Hyperlink Checker: Fix Shifted Links &amp; Audit iPad Touch Targets</h1>
+      <div class="article-meta">
+        <span>Published: December 2026</span>
+        <span>·</span>
+        <span>Category: Digital Planner Quality Assurance &amp; Etsy Seller Guides</span>
+        <span>·</span>
+        <span>Reading Time: 6 min</span>
+      </div>
+    </header>
+
+    <div class="article-content">
+      <p>
+        Nothing destroys an Etsy shop's 5-star review rating faster than an irritated customer leaving a 1-star review:
+        <em>"None of the August tabs work!"</em> or <em>"I have to tap three times to open a day in GoodNotes 6."</em>
+      </p>
+      <p>
+        If you design digital planners, student notebooks, or daily digital journals, auditing thousands of links manually
+        by clicking them one by one on an iPad is an exhausting, error-prone nightmare.
+        With a 400-page dated planner, there are easily over <strong>3,500 clickable hyperlinks</strong>.
+      </p>
+      <p>
+        This guide explains why digital planner links break or shift, how to ensure every tab meets the
+        <strong>36pt touch target ipad planner</strong> standard, and how to use our free, browser-local
+        <strong>goodnotes broken hyperlink checker</strong> to audit your entire PDF in 5 seconds without uploading your files anywhere.
+      </p>
+
+      <div class="callout-box">
+        <strong>Direct Audit Access:</strong> Want to check your PDF right now? Open our
+        <a href="./index.html#auditor">Free Broken-Link Auditor in TabLinkPDF Studio</a>.
+        It parses raw PDF link annotations (<code>/Annot /Subtype /Link</code>), verifies every destination page,
+        flags tiny tap targets, and computes a GoodNotes Health Score instantly in your browser with strict
+        <code>connect-src 'none'</code> zero-upload privacy.
+      </div>
+
+      <h2>Why Do Links Break or Shift in GoodNotes 6 &amp; Notability?</h2>
+      <p>
+        When creators complain about broken links on iPad note-taking apps, the problem almost always stems from one of four
+        technical root causes:
+      </p>
+
+      <h3>1. Coordinate Transformation Mismatches (Canva PDF Exports)</h3>
+      <p>
+        When you <strong>fix shifted links goodnotes 6 canva pdf</strong> files, you are dealing with PDF coordinate origin conflicts.
+        Canva exports PDFs using standard PostScript coordinate origins (where <code>[0, 0]</code> is the bottom-left corner),
+        but applies internal <code>/CropBox</code> and <code>/Rotate</code> transformations when pages are mixed between landscape and portrait.
+      </p>
+      <p>
+        If an authoring tool does not normalize the <code>/Rect [llx, lly, urx, ury]</code> bounding boxes against the page's actual
+        visible CropBox and rotation angle (0&deg;, 90&deg;, 180&deg;, 270&deg;), GoodNotes 6 renders the clickable hitbox in the wrong position.
+        The user sees the tab on the right edge, but the clickable trigger area is shifted 50 points to the left or inverted!
+      </p>
+
+      <h3>2. The 36pt Touch Target iPad Planner Rule</h3>
+      <p>
+        Apple's Human Interface Guidelines (HIG) recommend minimum interactive touch targets of 44 &times; 44 points
+        (with an absolute minimum of 36 &times; 36 points for stylus and finger tapping in dense documents).
+      </p>
+      <p>
+        In digital planners with 12 monthly tabs along a vertical sidebar, each tab often occupies only 20 to 28 points of height.
+        When a customer uses an Apple Pencil or their thumb, taps frequently fall 2 millimeters outside the bounding box,
+        registering as a miss. A proper link generator must expand the underlying hit area to at least 36pt without altering your visual artwork.
+      </p>
+
+      <h3>3. Off-by-One Page Index Shifts</h3>
+      <p>
+        If you design Part 1 (Jan–Jun) and Part 2 (Jul–Dec) and merge them with an external tool, or insert a cover page or bonus sticker page later,
+        static page number links pointing to absolute page indices (e.g. page 182) shift.
+        August 1st suddenly jumps to July 31st or an unlinked blank page.
+      </p>
+
+      <h3>4. Orphan Link Annotations &amp; Missing Destinations</h3>
+      <p>
+        When pages are duplicated, deleted, or reordered in Canva or Acrobat, link dictionaries often retain pointer references
+        (<code>/Dest [pageRef /XYZ null null null]</code>) to object IDs that no longer exist in the PDF page tree.
+        In GoodNotes, tapping these dead links produces no response whatsoever.
+      </p>
+
+      <div class="cta-banner">
+        <h2>Audit Your Digital Planner PDF in 5 Seconds</h2>
+        <p>
+          Drop your PDF into our 100% offline Broken-Link Auditor. Zero cloud uploads, zero account creation, completely free forever.
+        </p>
+        <a href="./index.html#auditor" class="cta-btn-white">Open Broken-Link Auditor in Studio</a>
+      </div>
+
+      <h2>How TabLinkPDF Audits Your PDF Files (Zero-Upload Guarantee)</h2>
+      <p>
+        Unlike online PDF converters that require you to upload your unreleased, copyrighted 2027 planner designs to an unknown third-party server,
+        <strong>TabLinkPDF</strong> performs the entire audit locally inside your browser session:
+      </p>
+      <ul>
+        <li><strong>Strict Content-Security-Policy (<code>connect-src 'none'</code>):</strong> The browser is forbidden from making outbound network requests. No telemetry, no cloud storage, no data leakage.</li>
+        <li><strong>Full ISO PDF 1.4–1.7 Parser:</strong> Decodes Cross-Reference Tables (XRef), Compressed Object Streams (<code>/ObjStm</code>), and Deflate/Flate streams directly in pure JavaScript.</li>
+        <li><strong>Destination Integrity Verification:</strong> Resolves every <code>/Dest</code> array and <code>/GoTo</code> action against the active page catalog to identify orphaned or out-of-range targets.</li>
+        <li><strong>Touch Target Sizing Diagnostics:</strong> Flags any navigation tab or calendar day hitbox smaller than <strong>36pt</strong> in width or height so you can expand hitboxes before launch.</li>
+        <li><strong>CropBox &amp; Rotation Audit:</strong> Identifies pages with non-zero CropBox offsets or rotated orientations that cause shifted links in GoodNotes 6.</li>
+      </ul>
+
+      <h2>Comparison: Quality Assurance Methods for Digital Planners</h2>
+      <div class="comparison-table-wrap">
+        <table class="comparison-table">
+          <thead>
+            <tr>
+              <th>Audit Method</th>
+              <th>Time per 400p Planner</th>
+              <th>Detects &lt;36pt Targets</th>
+              <th>Flags Shifted CropBox Links</th>
+              <th>Zero-Upload Privacy</th>
+              <th>Cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Manual iPad Tapping</strong></td>
+              <td>4 to 8 hours</td>
+              <td>❌ No (Subjective)</td>
+              <td>⚠️ Partial (Only if tapped)</td>
+              <td>✅ Yes (Local)</td>
+              <td>Free (High Labor)</td>
+            </tr>
+            <tr>
+              <td><strong>Adobe Acrobat Pro Preflight</strong></td>
+              <td>20 to 30 min</td>
+              <td>❌ No (Complex Syntax)</td>
+              <td>⚠️ Hard to configure</td>
+              <td>✅ Yes (Local)</td>
+              <td>$239.88 / year</td>
+            </tr>
+            <tr>
+              <td><strong>TabLinkPDF Free Auditor</strong></td>
+              <td><strong>Under 5 seconds</strong></td>
+              <td><strong>✅ Yes (Automated)</strong></td>
+              <td><strong>✅ Yes (Auto-Normalized)</strong></td>
+              <td><strong>✅ Yes (connect-src 'none')</strong></td>
+              <td><strong>Free Forever</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Step-by-Step: How to Fix Shifted Links in GoodNotes 6 Canva PDFs</h2>
+      <ol>
+        <li>
+          <strong>Export Clean Canva PDFs (Without Links):</strong>
+          Do not waste days creating thousands of links in Canva. Export your planner as clean PDF files (split into two parts if over Canva's 200-page limit).
+        </li>
+        <li>
+          <strong>Merge and Bulk-Link in TabLinkPDF:</strong>
+          Load both parts in <a href="./index.html">TabLinkPDF Studio</a>. Use the <em>"Split 12 Tabs (Jan–Dec)"</em> and <em>"Map Days 1–31"</em> presets to generate precision links.
+        </li>
+        <li>
+          <strong>Run the Free Auditor:</strong>
+          Switch to the <em>Broken-Link Auditor</em> tab. TabLinkPDF inspects every link, ensures touch targets exceed 36pt, and validates that destination coordinates align perfectly with GoodNotes 6 specifications.
+        </li>
+        <li>
+          <strong>Test in the Live iPad Simulator:</strong>
+          Click through tabs right inside the browser simulator before downloading your final export.
+        </li>
+      </ol>
+
+      <div class="checklist-card">
+        <h3>Etsy Seller Pre-Launch Checklist (GoodNotes 6)</h3>
+        <ul>
+          <li>✅ All monthly tabs have at least a 36pt touch target for stylus and thumb accuracy.</li>
+          <li>✅ Every page link references an existing page within the document index.</li>
+          <li>✅ PDF CropBox matches MediaBox or is normalized with proper coordinate offsets.</li>
+          <li>✅ A persistent "Back to Index" or "Home" tab is present on every content page.</li>
+          <li>✅ The PDF was tested locally in GoodNotes 6 and Notability before publishing to Etsy.</li>
+        </ul>
+      </div>
+
+      <h2>Frequently Asked Questions (FAQ)</h2>
+      <details class="faq-item">
+        <summary>Why is this GoodNotes broken hyperlink checker completely free?</summary>
+        <p>
+          We believe every digital planner designer should be able to audit their PDFs without paying expensive subscription fees or risking client data. The Broken-Link Auditor, iPad Simulator, and up to 15-page / 4-tab exports are free forever. If you need full unlimited exports for 400-page commercial planners, you can upgrade to a $15 Single-Planner Pass or $19/mo Shop Pro key.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>How do I fix shifted links on rotated Canva pages?</summary>
+        <p>
+          Canva often tags horizontal pages with <code>/Rotate 90</code> or <code>/Rotate 270</code>. Standard link tools fail to rotate link hitboxes to match. TabLinkPDF automatically applies matrix transformations to convert visual screen coordinates into normalized PDF space, ensuring your hyperlinks land exactly where your visual buttons are.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>What is the recommended touch target size for iPad digital planners?</summary>
+        <p>
+          Apple's Human Interface Guidelines recommend an interactive target size of at least 44 &times; 44 points. In compact planner sidebars, targets should never be smaller than 36 &times; 36 points (approximately 12.7 mm). TabLinkPDF's auditor automatically flags any touch target below 36pt as a warning.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>Does TabLinkPDF upload my PDF files to any server?</summary>
+        <p>
+          No. TabLinkPDF is strictly offline. Its browser page enforces a Content Security Policy of <code>connect-src 'none'</code>, meaning the browser cannot send HTTP requests, WebSocket messages, or telemetry. All parsing, link writing, and audits execute directly in your local browser memory.
+        </p>
+      </details>
+    </div>
+  </article>
+
+  <footer class="site-footer" role="contentinfo">
+    <p>
+      <strong>TabLinkPDF</strong> — Built for Etsy Digital Planner Creators, iPad Journal Designers &amp; Coaches.
+      Strict Zero-Upload Privacy (<code>connect-src 'none'</code>). Compatible with GoodNotes 6, Notability, ZoomNotes &amp; Apple Books.
+    </p>
+    <p class="footer-links" style="margin-top: 0.5rem; display: flex; gap: 1rem; justify-content: center; font-size: 0.85rem; flex-wrap: wrap;">
+      <a href="./index.html" style="color: inherit; text-decoration: underline;">TabLinkPDF Studio</a>
+      <span>·</span>
+      <a href="./canva-200-page-limit-goodnotes-hyperlinks.html" style="color: inherit; text-decoration: underline;">Canva 200-Page Limit Guide</a>
+      <span>·</span>
+      <a href="./goodnotes-broken-link-checker-free.html" style="color: inherit; text-decoration: underline;">GoodNotes Broken-Link Checker</a>
+      <span>·</span>
+      <a href="https://github.com/Santoro-Capital-UG/tablinkpdf" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">GitHub Repository (Santoro Capital UG)</a>
+      <span>·</span>
+      <a href="./sitemap.xml" style="color: inherit; text-decoration: underline;">Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>
