@@ -1,0 +1,21 @@
+# macOS & OS files
+.DS_Store
+Thumbs.db
+
+# Dependencies & Build
+node_modules/
+dist/
+
+# Cryptographic Keys, Secrets & Private Assets
+*.pem
+*.key
+*.secret
+*.env
+*ed25519*
+keys/
+.ed25519*
+
+# IDE & Editors
+.vscode/
+.idea/
+*.swp
