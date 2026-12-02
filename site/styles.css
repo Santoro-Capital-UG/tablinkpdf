@@ -1201,6 +1201,56 @@ button, input, select {
   font-size: 12px;
 }
 
+.activation-callout {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-top: 4px;
+  margin-bottom: 6px;
+}
+
+.activation-callout-head {
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.activation-callout ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.activation-links {
+  margin-top: 4px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.activation-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.activation-link:hover {
+  color: var(--accent-hover);
+}
+
+.activation-sep {
+  opacity: 0.5;
+}
+
 .license-box {
   border-top: 1px solid var(--border);
   padding-top: 14px;

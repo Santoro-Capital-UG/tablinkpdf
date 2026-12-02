@@ -1360,7 +1360,7 @@ function bindEvents() {
       const plan = isPro ? "Shop Pro ($19/mo)" : "Single-Planner Pass ($15 / 14 days)";
       const targetUrl = isPro ? GUMROAD_PRO_URL : GUMROAD_PASS_URL;
       el.checkoutStatusNote.innerHTML =
-        `<strong>${plan} Gumroad Checkout:</strong> <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--c-primary-light, #2563eb);text-decoration:underline;">Click here to complete purchase on Gumroad</a>.<br>After purchase, Gumroad delivers your signed offline Ed25519 license key (<code>TPPRO-...</code> / <code>TPPASS-...</code>) instantly. Paste it below to unlock!`;
+        `<strong>${plan} Gumroad Checkout:</strong> <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Click here to complete purchase on Gumroad</a>.<br>After checkout, convert your Gumroad key via the 2-step activation link below into an offline signed key, then paste it to unlock!`;
       el.checkoutStatusNote.classList.remove("hidden");
       try {
         window.open(targetUrl, "_blank", "noopener,noreferrer");

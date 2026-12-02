@@ -10,6 +10,49 @@ TabLinkPDF is a 100% client-side web application designed for Etsy digital plann
 
 ---
 
+## 🛡️ Zero-Upload Proof & Airgapped Architecture
+
+Most PDF tools upload your proprietary designs and client workbooks to remote cloud servers. TabLinkPDF is architected from the ground up for strict, verifiable client-side privacy:
+
+1. **Hardened Content Security Policy**:
+   ```http
+   Content-Security-Policy: default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';
+   ```
+   With `connect-src 'none'`, modern web browsers physically block any outgoing `fetch()`, `XMLHttpRequest`, `WebSocket`, or `EventSource` network calls.
+2. **Zero External Dependencies / CDNs**:
+   All rendering, PDF parsing, RFC 1950/1951 Flate decompression, and canvas previews run entirely on pure modern JavaScript without any external CDNs or analytics trackers.
+3. **Inspect It Yourself**:
+   Open browser Developer Tools (`F12` or `Cmd+Option+I`), navigate to the **Network** tab, load a 400-page planner, and click **Export Full Hyperlinked PDF**. You will see **0 bytes uploaded**. Your PDF files and intellectual property never leave your machine.
+
+---
+
+## 💳 Plans, Gumroad Checkout & 2-Step Offline Activation
+
+TabLinkPDF offers transparent, creator-friendly pricing with instant offline delivery:
+
+| Tier | Price | Ideal For | Features |
+| :--- | :--- | :--- | :--- |
+| **Free Forever** | **$0** | Testing & Pre-flight | Unlimited Broken-Link Auditor, Live iPad Click-Simulator & 15-Page / 4-Tab Test Export |
+| **Single-Planner Pass** | **$15** (14 days) | Single Launch | Unlimited pages (merge 365+ day planners), unlimited master tabs, calendar links & re-exports |
+| **Shop Pro** | **$19** / month | Etsy Shop Owners | Unlimited planners + JSON Tab-Layout Presets to relink multi-colorways (Sage, Blush, Charcoal) |
+
+### How 2-Step Airgapped Activation Works:
+Because TabLinkPDF runs strictly airgapped (`connect-src 'none'`), the studio never phones home to verify purchases. Instead, license verification is powered by cryptographic Ed25519 signatures:
+
+1. **Checkout on Gumroad**:
+   - Buy the [Single-Planner Pass ($15)](https://santorocapital.gumroad.com/l/tablinkpdf-pass) or [Shop Pro ($19/mo)](https://santorocapital.gumroad.com/l/tablinkpdf-pro).
+   - Gumroad provides you with a standard license key (`XXXX-XXXX-XXXX-XXXX`).
+2. **Convert Key Online Once**:
+   - Visit the official Airgapped Activation Hub:
+     - Single-Planner Pass: [https://colony-gumroad-hub.andreas-santoro.workers.dev/activate?product=tablinkpdf-pass](https://colony-gumroad-hub.andreas-santoro.workers.dev/activate?product=tablinkpdf-pass)
+     - Shop Pro: [https://colony-gumroad-hub.andreas-santoro.workers.dev/activate?product=tablinkpdf-pro](https://colony-gumroad-hub.andreas-santoro.workers.dev/activate?product=tablinkpdf-pro)
+   - The minter verifies your Gumroad purchase and issues a cryptographically signed offline key (`TPPASS-...` or `TPPRO-...`).
+3. **Paste & Unlock (100% Offline)**:
+   - Paste the generated key into the TabLinkPDF Unlock Modal.
+   - The studio verifies the Ed25519 signature locally in milliseconds using native browser `crypto.subtle`. Zero server requests, full offline unlock.
+
+---
+
 ## 🌟 Key Features
 
 1. **Bypass Canva's 200-Page Document Cap**:

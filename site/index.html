@@ -444,6 +444,28 @@
         <label for="input-license-key">
           <strong>Already have a License Key?</strong> (Verified 100% offline via WebCrypto Ed25519)
         </label>
+        <div class="activation-callout">
+          <div class="activation-callout-head">
+            <span>⚡ 2-Step Buyer Activation</span>
+          </div>
+          <ol>
+            <li>
+              <strong>Bought on Gumroad?</strong> Convert your Gumroad License Key once into your signed Offline Ed25519 Key (keeps TabLinkPDF 100% airgapped <code>connect-src 'none'</code>):
+              <div class="activation-links">
+                <a href="https://colony-gumroad-hub.andreas-santoro.workers.dev/activate?product=tablinkpdf-pass" target="_blank" rel="noopener" class="activation-link">
+                  &rarr; Single-Planner Pass ($15) Activation
+                </a>
+                <span class="activation-sep">·</span>
+                <a href="https://colony-gumroad-hub.andreas-santoro.workers.dev/activate?product=tablinkpdf-pro" target="_blank" rel="noopener" class="activation-link">
+                  &rarr; Shop Pro ($19/mo) Activation
+                </a>
+              </div>
+            </li>
+            <li>
+              <strong>Paste below:</strong> Paste the generated <code>TPPASS-...</code> or <code>TPPRO-...</code> key below to unlock offline.
+            </li>
+          </ol>
+        </div>
         <div class="license-input-row">
           <input
             type="text"
