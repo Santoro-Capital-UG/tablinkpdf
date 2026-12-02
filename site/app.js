@@ -23,6 +23,7 @@ import { SAMPLES, decodeSampleBytes } from "./samples_bundle.js";
 
 const STORAGE_LICENSE_KEY = "tablinkpdf_license_key_v1";
 const STORAGE_THEME_KEY = "tablinkpdf_theme_v1";
+const MAX_HISTORY = 50;
 
 export const GUMROAD_PASS_URL = "https://santorocapital.gumroad.com/l/tablinkpdf-pass";
 export const GUMROAD_PRO_URL = "https://santorocapital.gumroad.com/l/tablinkpdf-pro";
@@ -37,22 +38,34 @@ const state = {
   currentPage: 1, // 1-based
   hotspots: [],
   selectedHotspotId: null,
+  hoveredHotspotId: null,
   mode: "editor", // 'editor' | 'simulator' | 'auditor'
   drawMode: false,
+  heatmapOn: true,
   license: null, // result of verifyLicenseKey
   simHistory: [],
   simClicks: 0,
   lastAudit: null,
+  // Undo / Redo History
+  history: {
+    undoStack: [],
+    redoStack: [],
+    inspectorSnapshot: null,
+  },
   // Canvas pointer interaction
   pointer: {
     active: false,
-    kind: null, // 'draw' | 'move'
+    kind: null, // 'draw' | 'move' | 'resize'
+    handle: null, // 'nw' | 'ne' | 'sw' | 'se'
     startNormX: 0,
     startNormY: 0,
     currNormX: 0,
     currNormY: 0,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    origRect: null,
+    preDragSnapshot: null,
+    moved: false,
   },
   flashRect: null, // visual feedback ring on simulator click
 };
@@ -68,6 +81,8 @@ const el = {
   btnDemoAudit: document.getElementById("btn-demo-audit"),
   btnEmptyDemoMerge: document.getElementById("btn-empty-demo-merge"),
   btnEmptyDemoAudit: document.getElementById("btn-empty-demo-audit"),
+  btnToggleHero: document.getElementById("btn-toggle-hero"),
+  heroActiveSummaryText: document.getElementById("hero-active-summary-text"),
 
   dropzone: document.getElementById("pdf-dropzone"),
   fileInput: document.getElementById("pdf-file-input"),
@@ -93,6 +108,8 @@ const el = {
 
   modeTabs: document.querySelectorAll(".mode-tab"),
   badgeAuditPill: document.getElementById("badge-audit-pill"),
+  btnUndo: document.getElementById("btn-undo"),
+  btnRedo: document.getElementById("btn-redo"),
   btnPrevPage: document.getElementById("btn-prev-page"),
   btnNextPage: document.getElementById("btn-next-page"),
   selectPage: document.getElementById("select-page"),
@@ -105,9 +122,12 @@ const el = {
   canvasView: document.getElementById("canvas-view"),
   ipadShell: document.getElementById("ipad-shell"),
   ipadPageMeta: document.getElementById("ipad-page-meta"),
+  btnHeatmapToggle: document.getElementById("btn-heatmap-toggle"),
+  ipadTouchBadge: document.getElementById("ipad-touch-badge"),
   canvasWrap: document.getElementById("canvas-wrap"),
   canvas: document.getElementById("pdf-canvas"),
   canvasEmptyOverlay: document.getElementById("canvas-empty-overlay"),
+  canvasDragHud: document.getElementById("canvas-drag-hud"),
   canvasTooltip: document.getElementById("canvas-tooltip"),
   pageGeometryMeta: document.getElementById("page-geometry-meta"),
 
@@ -128,6 +148,7 @@ const el = {
   inpTarget: document.getElementById("inp-target"),
   inpScope: document.getElementById("inp-scope"),
   inpPtReadout: document.getElementById("inp-pt-readout"),
+  btnApplyAllPages: document.getElementById("btn-apply-all-pages"),
   btnJumpTarget: document.getElementById("btn-jump-target"),
   btnDeleteHotspot: document.getElementById("btn-delete-hotspot"),
 
@@ -135,6 +156,10 @@ const el = {
   statPages: document.getElementById("stat-pages"),
   statTabs: document.getElementById("stat-tabs"),
   statTotalLinks: document.getElementById("stat-total-links"),
+  safetyMeterPct: document.getElementById("safety-meter-pct"),
+  safetyMeterBar: document.getElementById("safety-meter-bar"),
+  safetyMeterFill: document.getElementById("safety-meter-fill"),
+  safetyMeterDetail: document.getElementById("safety-meter-detail"),
   optStripLinks: document.getElementById("opt-strip-links"),
   optOutlines: document.getElementById("opt-outlines"),
   btnExportFreeTest: document.getElementById("btn-export-free-test"),
@@ -159,7 +184,7 @@ const el = {
 const ctx = el.canvas.getContext("2d");
 
 // ============================================================================
-// Utilities & Toast
+// Utilities, Toast & Undo/Redo History
 // ============================================================================
 
 let toastTimer = null;
@@ -188,6 +213,75 @@ function formatBytes(n) {
   return `${(n / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+function cloneHotspots(list) {
+  return list.map((h) => ({
+    ...h,
+    pageRange: Array.isArray(h.pageRange) ? [...h.pageRange] : undefined,
+  }));
+}
+
+function createHistorySnapshot(label = "Edit") {
+  return {
+    label,
+    hotspots: cloneHotspots(state.hotspots),
+    selectedHotspotId: state.selectedHotspotId,
+  };
+}
+
+function pushUndoSnapshot(label = "Edit", prebuilt = null) {
+  const snap = prebuilt || createHistorySnapshot(label);
+  state.history.undoStack.push(snap);
+  if (state.history.undoStack.length > MAX_HISTORY) {
+    state.history.undoStack.shift();
+  }
+  state.history.redoStack = [];
+  refreshHistoryButtons();
+}
+
+function clearHistory() {
+  state.history.undoStack = [];
+  state.history.redoStack = [];
+  state.history.inspectorSnapshot = null;
+  refreshHistoryButtons();
+}
+
+function refreshHistoryButtons() {
+  if (el.btnUndo) {
+    const canUndo = state.history.undoStack.length > 0;
+    el.btnUndo.disabled = !canUndo;
+    const last = state.history.undoStack[state.history.undoStack.length - 1];
+    el.btnUndo.title = canUndo ? `Undo: ${last.label} (Cmd/Ctrl+Z)` : "Nothing to undo";
+  }
+  if (el.btnRedo) {
+    const canRedo = state.history.redoStack.length > 0;
+    el.btnRedo.disabled = !canRedo;
+    const next = state.history.redoStack[state.history.redoStack.length - 1];
+    el.btnRedo.title = canRedo ? `Redo: ${next.label} (Cmd/Ctrl+Shift+Z)` : "Nothing to redo";
+  }
+}
+
+function performUndo() {
+  if (!state.history.undoStack.length) return;
+  const prev = state.history.undoStack.pop();
+  state.history.redoStack.push(createHistorySnapshot(prev.label));
+  state.hotspots = cloneHotspots(prev.hotspots);
+  state.selectedHotspotId = prev.selectedHotspotId;
+  refreshAllViews();
+  refreshHistoryButtons();
+  showToast(`Undone: ${prev.label} (${state.hotspots.length} rules)`, 2200);
+}
+
+function performRedo() {
+  if (!state.history.redoStack.length) return;
+  const next = state.history.redoStack.pop();
+  state.history.undoStack.push(createHistorySnapshot(next.label));
+  state.hotspots = cloneHotspots(next.hotspots);
+  state.selectedHotspotId = next.selectedHotspotId;
+  refreshAllViews();
+  refreshHistoryButtons();
+  showToast(`Redone: ${next.label} (${state.hotspots.length} rules)`, 2200);
+}
+
 function countSidebarTabs() {
   return state.hotspots.filter((h) => h.group === "sidebar-tab").length;
 }
@@ -202,9 +296,47 @@ function countTotalLinksToWrite() {
   return total;
 }
 
+function drawRoundedRectPath(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.arcTo(x + w, y, x + w, y + h, rad);
+  c.arcTo(x + w, y + h, x, y + h, rad);
+  c.arcTo(x, y + h, x, y, rad);
+  c.arcTo(x, y, x + w, y, rad);
+  c.closePath();
+}
+
 // ============================================================================
 // Document Management & Merging State
 // ============================================================================
+
+function syncStudioActiveChrome() {
+  const hasDoc = state.mergedPages.length > 0;
+  document.body.classList.toggle("studio-active", hasDoc);
+  if (!hasDoc) {
+    document.body.classList.remove("hero-expanded");
+  }
+  if (el.btnToggleHero) {
+    const expanded = document.body.classList.contains("hero-expanded");
+    el.btnToggleHero.setAttribute("aria-expanded", String(expanded));
+    el.btnToggleHero.textContent = expanded ? "Compact View ↑" : "Overview ↓";
+  }
+  if (hasDoc && el.heroActiveSummaryText) {
+    const totalPages = state.mergedPages.length;
+    const totalLinks = countTotalLinksToWrite();
+    const smallCount = state.lastAudit?.smallTouchTargets?.length || 0;
+    const brokenCount = state.lastAudit?.brokenLinks?.length || 0;
+    const statusBadge =
+      brokenCount > 0
+        ? `${brokenCount} broken link(s) detected`
+        : smallCount > 0
+        ? `${smallCount} tiny target(s) <36pt`
+        : `100% ≥36pt Touch Safe`;
+    el.heroActiveSummaryText.textContent =
+      `Active Planner · ${totalPages} Pages Merged · ${totalLinks} GoodNotes Links · ${statusBadge}`;
+  }
+}
 
 function rebuildMergedPages() {
   const merged = [];
@@ -226,7 +358,6 @@ function rebuildMergedPages() {
     state.currentPage = 1;
   }
 
-  // Clamp existing hotspot targets inside bounds
   for (const hs of state.hotspots) {
     if (hs.targetPage > merged.length && merged.length > 0) {
       hs.targetPage = merged.length;
@@ -269,13 +400,16 @@ async function handleUploadedFiles(fileList) {
 // 1-Click Demos (Zero fetch — decoded directly from samples_bundle.js)
 // ============================================================================
 
-function load20PageMergeDemo() {
+function load20PageMergeDemo({ autoDemo = false } = {}) {
   try {
     state.sources = [];
     state.hotspots = [];
     state.selectedHotspotId = null;
+    state.hoveredHotspotId = null;
     state.simHistory = [];
     state.simClicks = 0;
+    state.heatmapOn = true;
+    clearHistory();
 
     appendPdfBytes(SAMPLES.part1.filename, decodeSampleBytes(SAMPLES.part1));
     appendPdfBytes(SAMPLES.part2.filename, decodeSampleBytes(SAMPLES.part2));
@@ -298,19 +432,30 @@ function load20PageMergeDemo() {
     const backStamp = generateBackToIndexPreset({ totalPages, targetPage: 1 });
 
     state.hotspots = [...tabs, ...calendar, ...backStamp];
-    state.currentPage = 1;
+    // Open directly on Page 2 (January 2027 Calendar + 12 Monthly Tabs + Home button!)
+    state.currentPage = Math.min(2, totalPages);
+    state.selectedHotspotId = tabs[0]?.id || null;
+
     el.cfgTabCount.value = "12";
     el.cfgTabEdge.value = "right";
     el.cfgCalPage.value = "2";
     el.cfgCalOffset.value = "4";
     el.cfgCalTarget.value = "3";
 
+    syncHeatmapToggleUi();
+    el.simBreadcrumb.textContent = "Page 2 · Tap any tab, day cell, or Home button";
+    el.simClickCounter.textContent = `${countTotalLinksToWrite()} live links ready`;
+    el.btnSimBack.disabled = true;
+
     setMode("simulator");
     refreshAllViews();
-    showToast(
-      `Merged 2 Canva PDFs (10+10 = 20 pages) & created ${countTotalLinksToWrite()} GoodNotes links! Click any tab on the iPad to test.`,
-      4500
-    );
+
+    if (!autoDemo) {
+      showToast(
+        `Merged 2 Canva PDFs (10+10 = 20 pages) & created ${countTotalLinksToWrite()} GoodNotes links! Click any tab on the iPad to test.`,
+        4500
+      );
+    }
   } catch (err) {
     showToast(`Demo load error: ${err.message}`, 5000);
   }
@@ -321,8 +466,10 @@ function loadBrokenLinkAuditDemo() {
     state.sources = [];
     state.hotspots = [];
     state.selectedHotspotId = null;
+    state.hoveredHotspotId = null;
     state.simHistory = [];
     state.simClicks = 0;
+    clearHistory();
 
     appendPdfBytes(SAMPLES.auditBroken.filename, decodeSampleBytes(SAMPLES.auditBroken));
     el.auditIncludeExisting.checked = true;
@@ -335,8 +482,15 @@ function loadBrokenLinkAuditDemo() {
   }
 }
 
+function syncHeatmapToggleUi() {
+  if (!el.btnHeatmapToggle) return;
+  el.btnHeatmapToggle.classList.toggle("is-on", state.heatmapOn);
+  el.btnHeatmapToggle.setAttribute("aria-pressed", String(state.heatmapOn));
+  el.btnHeatmapToggle.textContent = state.heatmapOn ? "Heatmap: ON" : "Heatmap: OFF";
+}
+
 // ============================================================================
-// Canvas PDF Vector/Text Renderer + Hitbox Overlay
+// Canvas PDF Vector/Text Renderer + Warm Papeterie Interactive Overlays
 // ============================================================================
 
 function pdfToCanvasPoint(px, py, cropBox, rotate, cw, ch) {
@@ -358,6 +512,74 @@ function pdfToCanvasPoint(px, py, cropBox, rotate, cw, ch) {
     v = (cy1 - py) / h;
   }
   return [u * cw, v * ch];
+}
+
+function getHotspotColors(hs, { isSim, isHeatmap, isSelected, isHovered, isSmall }) {
+  if (hs.group === "sidebar-tab") {
+    return {
+      fill: isSelected
+        ? "rgba(200, 109, 81, 0.34)"
+        : isHovered
+        ? "rgba(200, 109, 81, 0.28)"
+        : isHeatmap || !isSim
+        ? "rgba(200, 109, 81, 0.18)"
+        : "rgba(200, 109, 81, 0.06)",
+      stroke: isSmall ? "#C48232" : isSelected ? "#2D241E" : "#C86D51",
+      badgeBg: isSelected ? "#2D241E" : "#AE583E",
+      glow: "rgba(200, 109, 81, 0.24)",
+    };
+  }
+  if (hs.group === "calendar-day") {
+    return {
+      fill: isSelected
+        ? "rgba(78, 110, 88, 0.30)"
+        : isHovered
+        ? "rgba(78, 110, 88, 0.24)"
+        : isHeatmap || !isSim
+        ? "rgba(78, 110, 88, 0.11)"
+        : "rgba(78, 110, 88, 0.04)",
+      stroke: isSmall ? "#C48232" : isSelected ? "#2C4834" : "rgba(78, 110, 88, 0.78)",
+      badgeBg: "#3D5745",
+      glow: "rgba(78, 110, 88, 0.20)",
+    };
+  }
+  if (hs.group === "back-to-index") {
+    return {
+      fill: isSelected
+        ? "rgba(196, 146, 62, 0.34)"
+        : isHovered
+        ? "rgba(196, 146, 62, 0.28)"
+        : isHeatmap || !isSim
+        ? "rgba(196, 146, 62, 0.20)"
+        : "rgba(196, 146, 62, 0.06)",
+      stroke: isSmall ? "#C48232" : isSelected ? "#7A5515" : "#C4923E",
+      badgeBg: "#7A5515",
+      glow: "rgba(196, 146, 62, 0.24)",
+    };
+  }
+  return {
+    fill: isSelected
+      ? "rgba(110, 95, 85, 0.30)"
+      : isHovered
+      ? "rgba(110, 95, 85, 0.24)"
+      : "rgba(110, 95, 85, 0.16)",
+    stroke: isSmall ? "#C48232" : isSelected ? "#2D241E" : "#6E5F55",
+    badgeBg: "#2D241E",
+    glow: "rgba(110, 95, 85, 0.20)",
+  };
+}
+
+function getHandlePositions(hs, canvasW, canvasH) {
+  const rx = hs.x * canvasW;
+  const ry = hs.y * canvasH;
+  const rw = hs.w * canvasW;
+  const rh = hs.h * canvasH;
+  return [
+    { key: "nw", x: rx, y: ry, cursor: "nwse-resize" },
+    { key: "ne", x: rx + rw, y: ry, cursor: "nesw-resize" },
+    { key: "sw", x: rx, y: ry + rh, cursor: "nesw-resize" },
+    { key: "se", x: rx + rw, y: ry + rh, cursor: "nwse-resize" },
+  ];
 }
 
 function renderCanvas() {
@@ -382,8 +604,8 @@ function renderCanvas() {
 
   const scale = canvasW / page.visualWidth;
 
-  // 1. Clean paper base
-  ctx.fillStyle = "#ffffff";
+  // 1. Clean warm ivory paper base
+  ctx.fillStyle = "#FFFEFC";
   ctx.fillRect(0, 0, canvasW, canvasH);
 
   // 2. Render actual PDF content stream commands
@@ -393,10 +615,10 @@ function renderCanvas() {
   const { commands } = page._previewCache;
 
   if (commands.length < 3) {
-    // Fallback architectural blueprint for image-only external Canva PDFs
-    ctx.fillStyle = "#faf8f4";
+    // Fallback architectural stationery grid for image-only external Canva PDFs
+    ctx.fillStyle = "#FAF6F0";
     ctx.fillRect(0, 0, canvasW, canvasH);
-    ctx.strokeStyle = "#d9d5cb";
+    ctx.strokeStyle = "#E8DFD5";
     ctx.lineWidth = 1;
     for (let x = 40; x < canvasW; x += 40) {
       ctx.beginPath();
@@ -410,11 +632,11 @@ function renderCanvas() {
       ctx.lineTo(canvasW, y);
       ctx.stroke();
     }
-    ctx.fillStyle = "#4b5563";
-    ctx.font = "600 18px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillStyle = "#2D241E";
+    ctx.font = "600 18px Palatino, Georgia, serif";
     ctx.fillText(`Page ${page.globalPageNumber} · ${page.sourceName}`, 36, 54);
-    ctx.font = "13px ui-sans-serif, system-ui, sans-serif";
-    ctx.fillStyle = "#6b7280";
+    ctx.font = "13px -apple-system, BlinkMacSystemFont, sans-serif";
+    ctx.fillStyle = "#6E5F55";
     ctx.fillText(
       `Visual Size: ${Math.round(page.visualWidth)} × ${Math.round(page.visualHeight)} pt · Full original PDF graphics preserved losslessly on export.`,
       36,
@@ -452,8 +674,8 @@ function renderCanvas() {
         const [tx, ty] = pdfToCanvasPoint(cmd.x, cmd.y, page.cropBox, page.rotate, canvasW, canvasH);
         const pxSize = Math.max(7, cmd.fontSize * scale);
         ctx.save();
-        ctx.fillStyle = cmd.fill || "#1f2937";
-        ctx.font = `${cmd.bold ? "700" : "400"} ${pxSize.toFixed(1)}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.fillStyle = cmd.fill || "#2D241E";
+        ctx.font = `${cmd.bold ? "700" : "400"} ${pxSize.toFixed(1)}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
         ctx.translate(tx, ty);
         if (page.rotate === 90) ctx.rotate(Math.PI / 2);
         else if (page.rotate === 180) ctx.rotate(Math.PI);
@@ -464,7 +686,7 @@ function renderCanvas() {
     }
   }
 
-  // 3. Draw Existing PDF Links (dashed overlay)
+  // 3. Draw Existing PDF Links (dashed Warm Papeterie overlay)
   if (page.existingLinks.length > 0 && (!el.optStripLinks.checked || state.hotspots.length === 0)) {
     for (const link of page.existingLinks) {
       const rx = link.visualRect.x * canvasW;
@@ -473,8 +695,8 @@ function renderCanvas() {
       const rh = Math.max(4, link.visualRect.h * canvasH);
       ctx.save();
       ctx.setLineDash([5, 4]);
-      ctx.fillStyle = link.isBroken ? "rgba(220, 38, 38, 0.20)" : "rgba(59, 130, 246, 0.14)";
-      ctx.strokeStyle = link.isBroken ? "#dc2626" : "#2563eb";
+      ctx.fillStyle = link.isBroken ? "rgba(189, 75, 75, 0.22)" : "rgba(78, 110, 88, 0.14)";
+      ctx.strokeStyle = link.isBroken ? "#BD4B4B" : "#4E6E58";
       ctx.lineWidth = 2;
       ctx.fillRect(rx, ry, rw, rh);
       ctx.strokeRect(rx, ry, rw, rh);
@@ -482,59 +704,114 @@ function renderCanvas() {
     }
   }
 
-  // 4. Draw Studio Hotspots active on current page
+  // 4. Draw Studio Hotspots active on current page (Warm Papeterie CI + Live Heatmap)
   const activeHotspots = resolveHotspotsForPage(state.hotspots, state.currentPage, state.mergedPages.length, null);
   const isSim = state.mode === "simulator";
+  const isHeatmap = state.heatmapOn;
+
+  let selectedHsOnPage = null;
 
   for (const hs of activeHotspots) {
     const rx = hs.x * canvasW;
     const ry = hs.y * canvasH;
     const rw = hs.w * canvasW;
     const rh = hs.h * canvasH;
-    const isSelected = !isSim && hs.id === state.selectedHotspotId;
+    const wPt = hs.w * page.visualWidth;
+    const hPt = hs.h * page.visualHeight;
+    const isSmall = wPt < MIN_TOUCH_TARGET_PT || hPt < MIN_TOUCH_TARGET_PT;
+    const isSelected = hs.id === state.selectedHotspotId;
+    const isHovered = hs.id === state.hoveredHotspotId;
+    const isActiveTarget = hs.group === "sidebar-tab" && hs.targetPage === state.currentPage;
 
-    let fill = "rgba(14, 165, 233, 0.16)";
-    let stroke = "rgba(14, 165, 233, 0.85)";
-    if (hs.group === "sidebar-tab") {
-      fill = isSim ? "rgba(31, 111, 84, 0.10)" : "rgba(31, 111, 84, 0.22)";
-      stroke = isSim ? "rgba(31, 111, 84, 0.50)" : "rgba(31, 111, 84, 0.92)";
-    } else if (hs.group === "calendar-day") {
-      fill = isSim ? "rgba(79, 70, 229, 0.08)" : "rgba(79, 70, 229, 0.16)";
-      stroke = isSim ? "rgba(79, 70, 229, 0.45)" : "rgba(79, 70, 229, 0.82)";
-    } else if (hs.group === "back-to-index") {
-      fill = isSim ? "rgba(217, 119, 6, 0.12)" : "rgba(217, 119, 6, 0.24)";
-      stroke = isSim ? "rgba(217, 119, 6, 0.55)" : "rgba(217, 119, 6, 0.92)";
-    }
+    if (isSelected) selectedHsOnPage = hs;
+
+    const palette = getHotspotColors(hs, {
+      isSim,
+      isHeatmap,
+      isSelected: !isSim && isSelected,
+      isHovered,
+      isSmall,
+    });
 
     ctx.save();
-    ctx.fillStyle = isSelected ? "rgba(16, 185, 129, 0.34)" : fill;
-    ctx.strokeStyle = isSelected ? "#047857" : stroke;
-    ctx.lineWidth = isSelected ? 3 : 1.4;
-    ctx.fillRect(rx, ry, rw, rh);
-    ctx.strokeRect(rx, ry, rw, rh);
+    if (isHeatmap && (hs.group === "sidebar-tab" || hs.group === "back-to-index" || isHovered || isActiveTarget)) {
+      ctx.shadowColor = palette.glow;
+      ctx.shadowBlur = isHovered || isActiveTarget ? 12 : 6;
+    }
 
-    // Compact target badge (visible in editor mode or if box is wide enough)
-    if (!isSim && rw >= 38 && rh >= 22) {
-      const badge = `→ P.${hs.targetPage}`;
-      ctx.font = "700 10.5px ui-monospace, Menlo, monospace";
-      const tw = ctx.measureText(badge).width + 8;
-      ctx.fillStyle = isSelected ? "#065f46" : "rgba(17, 24, 39, 0.78)";
-      ctx.fillRect(rx + rw - tw - 2, ry + rh - 16, tw, 14);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(badge, rx + rw - tw + 2, ry + rh - 5);
+    drawRoundedRectPath(ctx, rx, ry, rw, rh, 5);
+    ctx.fillStyle = isActiveTarget && isSim && isHeatmap ? "rgba(200, 109, 81, 0.30)" : palette.fill;
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    if (isSmall) ctx.setLineDash([4, 3]);
+    ctx.strokeStyle = isActiveTarget && isSim ? "#AE583E" : palette.stroke;
+    ctx.lineWidth = (!isSim && isSelected) || isHovered || isActiveTarget ? 2.4 : isHeatmap ? 1.6 : 1.1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Touch-safe indicator dot on sidebar tabs & home button when heatmap or editor is active
+    if ((isHeatmap || !isSim) && (hs.group === "sidebar-tab" || hs.group === "back-to-index") && rw >= 34 && rh >= 24) {
+      ctx.beginPath();
+      ctx.arc(rx + rw - 7, ry + 7, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = isSmall ? "#C48232" : "#3E7355";
+      ctx.fill();
+      ctx.strokeStyle = "#FFFFFF";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    // Crisp destination pill badge (shown in Editor mode AND in Simulator mode when Heatmap is ON!)
+    const showBadge = (!isSim || isHeatmap || isHovered) && rw >= 44 && rh >= 24;
+    if (showBadge) {
+      // Keep calendar badges ultra-subtle so day numbers stay crisp
+      const isCal = hs.group === "calendar-day";
+      if (!isCal || !isSim || isHovered || hs.label === "Day 1" || hs.label === "Day 15") {
+        const badge = `→ P.${hs.targetPage}`;
+        ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
+        const tw = ctx.measureText(badge).width + 8;
+        const bh = 14;
+        const bx = rx + rw - tw - 3;
+        const by = ry + rh - bh - 3;
+
+        drawRoundedRectPath(ctx, bx, by, tw, bh, 4);
+        ctx.fillStyle = isSmall ? "#C48232" : palette.badgeBg;
+        ctx.globalAlpha = isCal && isSim && !isHovered ? 0.82 : 0.94;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillText(badge, bx + 4, by + 10.2);
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // 5. Direct Corner Resize Handles for Selected Link (Editor mode)
+  if (!isSim && selectedHsOnPage) {
+    const handles = getHandlePositions(selectedHsOnPage, canvasW, canvasH);
+    ctx.save();
+    for (const h of handles) {
+      ctx.beginPath();
+      ctx.arc(h.x, h.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#C86D51";
+      ctx.stroke();
     }
     ctx.restore();
   }
 
-  // 5. Draw live box being sketched
+  // 6. Draw live box being sketched
   if (state.pointer.active && state.pointer.kind === "draw") {
     const x1 = Math.min(state.pointer.startNormX, state.pointer.currNormX) * canvasW;
     const y1 = Math.min(state.pointer.startNormY, state.pointer.currNormY) * canvasH;
     const w = Math.abs(state.pointer.currNormX - state.pointer.startNormX) * canvasW;
     const h = Math.abs(state.pointer.currNormY - state.pointer.startNormY) * canvasH;
     ctx.save();
-    ctx.fillStyle = "rgba(14, 165, 233, 0.26)";
-    ctx.strokeStyle = "#0284c7";
+    ctx.fillStyle = "rgba(200, 109, 81, 0.24)";
+    ctx.strokeStyle = "#C86D51";
     ctx.lineWidth = 2;
     ctx.setLineDash([6, 3]);
     ctx.fillRect(x1, y1, w, h);
@@ -542,31 +819,56 @@ function renderCanvas() {
     ctx.restore();
   }
 
-  // 6. Visual click ripple in simulator
+  // 7. Visual click ripple in simulator
   if (state.flashRect) {
     const f = state.flashRect;
     ctx.save();
-    ctx.strokeStyle = "#10b981";
-    ctx.lineWidth = 4;
-    ctx.strokeRect(f.x * canvasW, f.y * canvasH, f.w * canvasW, f.h * canvasH);
+    drawRoundedRectPath(ctx, f.x * canvasW - 3, f.y * canvasH - 3, f.w * canvasW + 6, f.h * canvasH + 6, 7);
+    ctx.strokeStyle = "#C86D51";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
     ctx.restore();
   }
 
   // Update metadata labels
-  el.ipadPageMeta.textContent = `Page ${state.currentPage} / ${state.mergedPages.length} · ${page.sourceName}`;
+  el.ipadPageMeta.textContent = `Page ${state.currentPage}/${state.mergedPages.length} · ${page.sourceName}`;
   el.pageGeometryMeta.textContent =
-    `${Math.round(page.visualWidth)}×${Math.round(page.visualHeight)}pt · Orientation ${page.rotate}° · Alignment [${page.cropBox.join(", ")}]`;
+    `${Math.round(page.visualWidth)}×${Math.round(page.visualHeight)}pt · Rotation ${page.rotate}° · Auto-Normalized`;
 }
 
 // ============================================================================
-// Canvas Pointer Interaction (Editor Draw/Move & Live iPad Simulator Clicks)
+// Canvas Pointer Interaction (Draw, Move, Corner Resize & Live iPad Simulator)
 // ============================================================================
 
 function getNormalizedCanvasPos(evt) {
   const rect = el.canvas.getBoundingClientRect();
   const x = Math.max(0, Math.min(1, (evt.clientX - rect.left) / Math.max(1, rect.width)));
   const y = Math.max(0, Math.min(1, (evt.clientY - rect.top) / Math.max(1, rect.height)));
-  return { x, y, clientX: evt.clientX - rect.left, clientY: evt.clientY - rect.top };
+  return { x, y, clientX: evt.clientX - rect.left, clientY: evt.clientY - rect.top, rect };
+}
+
+function hitTestResizeHandle(pos) {
+  if (state.mode !== "editor" || !state.selectedHotspotId || state.drawMode || !state.mergedPages.length) {
+    return null;
+  }
+  const active = resolveHotspotsForPage(state.hotspots, state.currentPage, state.mergedPages.length, null);
+  const selected = active.find((h) => h.id === state.selectedHotspotId);
+  if (!selected) return null;
+
+  const scaleX = el.canvas.width / Math.max(1, pos.rect.width);
+  const scaleY = el.canvas.height / Math.max(1, pos.rect.height);
+  const cx = pos.clientX * scaleX;
+  const cy = pos.clientY * scaleY;
+  const handles = getHandlePositions(selected, el.canvas.width, el.canvas.height);
+  const hitRadius = 11 * Math.max(1, scaleX);
+
+  for (const h of handles) {
+    const dist = Math.hypot(cx - h.x, cy - h.y);
+    if (dist <= hitRadius) {
+      return { handle: h.key, cursor: h.cursor, hotspot: selected };
+    }
+  }
+  return null;
 }
 
 function hitTestCanvas(nx, ny) {
@@ -591,6 +893,24 @@ function hitTestCanvas(nx, ny) {
   return null;
 }
 
+function updateDragHud(hsOrRect, pos) {
+  if (!el.canvasDragHud || !state.mergedPages.length) return;
+  const page = state.mergedPages[state.currentPage - 1];
+  const wPt = hsOrRect.w * page.visualWidth;
+  const hPt = hsOrRect.h * page.visualHeight;
+  const ok = wPt >= MIN_TOUCH_TARGET_PT && hPt >= MIN_TOUCH_TARGET_PT;
+  el.canvasDragHud.textContent = ok
+    ? `${wPt.toFixed(0)} × ${hPt.toFixed(0)} pt · ✓ ≥36pt Touch Safe`
+    : `${wPt.toFixed(0)} × ${hPt.toFixed(0)} pt · ⚠ <36pt (Enlarge)`;
+  el.canvasDragHud.style.left = `${Math.max(8, Math.min(el.canvasWrap.clientWidth - 220, pos.clientX + 14))}px`;
+  el.canvasDragHud.style.top = `${Math.max(8, pos.clientY - 34)}px`;
+  el.canvasDragHud.classList.remove("hidden");
+}
+
+function hideDragHud() {
+  if (el.canvasDragHud) el.canvasDragHud.classList.add("hidden");
+}
+
 el.canvas.addEventListener("pointermove", (evt) => {
   if (!state.mergedPages.length) return;
   const pos = getNormalizedCanvasPos(evt);
@@ -599,31 +919,89 @@ el.canvas.addEventListener("pointermove", (evt) => {
     if (state.pointer.kind === "draw") {
       state.pointer.currNormX = pos.x;
       state.pointer.currNormY = pos.y;
+      const w = Math.abs(pos.x - state.pointer.startNormX);
+      const h = Math.abs(pos.y - state.pointer.startNormY);
+      updateDragHud({ w, h }, pos);
       renderCanvas();
       return;
     }
     if (state.pointer.kind === "move" && state.selectedHotspotId) {
       const target = state.hotspots.find((h) => h.id === state.selectedHotspotId);
       if (target) {
-        target.x = Math.max(0, Math.min(1 - target.w, pos.x - state.pointer.dragOffsetX));
-        target.y = Math.max(0, Math.min(1 - target.h, pos.y - state.pointer.dragOffsetY));
+        const nextX = Math.max(0, Math.min(1 - target.w, pos.x - state.pointer.dragOffsetX));
+        const nextY = Math.max(0, Math.min(1 - target.h, pos.y - state.pointer.dragOffsetY));
+        if (Math.abs(nextX - target.x) > 0.0005 || Math.abs(nextY - target.y) > 0.0005) {
+          state.pointer.moved = true;
+        }
+        target.x = nextX;
+        target.y = nextY;
+        el.canvas.style.cursor = "grabbing";
+        updateDragHud(target, pos);
+        renderCanvas();
+      }
+      return;
+    }
+    if (state.pointer.kind === "resize" && state.selectedHotspotId) {
+      const target = state.hotspots.find((h) => h.id === state.selectedHotspotId);
+      const orig = state.pointer.origRect;
+      if (target && orig) {
+        const minSize = 0.018;
+        let x1 = orig.x;
+        let y1 = orig.y;
+        let x2 = orig.x + orig.w;
+        let y2 = orig.y + orig.h;
+        const handle = state.pointer.handle;
+
+        if (handle.includes("w")) x1 = Math.max(0, Math.min(x2 - minSize, pos.x));
+        if (handle.includes("e")) x2 = Math.min(1, Math.max(x1 + minSize, pos.x));
+        if (handle.includes("n")) y1 = Math.max(0, Math.min(y2 - minSize, pos.y));
+        if (handle.includes("s")) y2 = Math.min(1, Math.max(y1 + minSize, pos.y));
+
+        target.x = x1;
+        target.y = y1;
+        target.w = x2 - x1;
+        target.h = y2 - y1;
+        state.pointer.moved = true;
+        updateDragHud(target, pos);
+        refreshInspector();
         renderCanvas();
       }
       return;
     }
   }
 
+  // Hover handle test first in editor mode
+  const handleHit = hitTestResizeHandle(pos);
+  if (handleHit) {
+    el.canvas.style.cursor = handleHit.cursor;
+    el.canvasTooltip.textContent = `Drag corner to resize "${handleHit.hotspot.label}"`;
+    el.canvasTooltip.style.left = `${Math.max(8, Math.min(el.canvasWrap.clientWidth - 210, pos.clientX + 12))}px`;
+    el.canvasTooltip.style.top = `${Math.max(8, pos.clientY - 30)}px`;
+    el.canvasTooltip.classList.remove("hidden");
+    return;
+  }
+
   const hit = hitTestCanvas(pos.x, pos.y);
+  const nextHoverId = hit && hit.kind === "hotspot" ? hit.item.id : null;
+  if (nextHoverId !== state.hoveredHotspotId) {
+    state.hoveredHotspotId = nextHoverId;
+    renderCanvas();
+  }
+
   if (hit) {
     el.canvas.style.cursor = state.mode === "simulator" ? "pointer" : "grab";
     if (hit.kind === "hotspot") {
-      el.canvasTooltip.textContent = `${hit.item.label} → Jump to Page ${hit.item.targetPage}`;
+      const page = state.mergedPages[state.currentPage - 1];
+      const wPt = (hit.item.w * page.visualWidth).toFixed(0);
+      const hPt = (hit.item.h * page.visualHeight).toFixed(0);
+      const safe = Number(wPt) >= MIN_TOUCH_TARGET_PT && Number(hPt) >= MIN_TOUCH_TARGET_PT;
+      el.canvasTooltip.textContent = `${hit.item.label} → Page ${hit.item.targetPage} · ${wPt}×${hPt}pt ${safe ? "✓ ≥36pt" : "⚠ <36pt"}`;
     } else if (hit.item.isBroken) {
       el.canvasTooltip.textContent = `BROKEN LINK: ${hit.item.brokenReason}`;
     } else {
       el.canvasTooltip.textContent = `Existing PDF Link → Page ${(hit.item.targetPageIndex ?? 0) + 1}`;
     }
-    el.canvasTooltip.style.left = `${Math.min(el.canvasWrap.clientWidth - 200, pos.clientX + 12)}px`;
+    el.canvasTooltip.style.left = `${Math.max(8, Math.min(el.canvasWrap.clientWidth - 235, pos.clientX + 12))}px`;
     el.canvasTooltip.style.top = `${Math.max(8, pos.clientY - 30)}px`;
     el.canvasTooltip.classList.remove("hidden");
   } else {
@@ -634,11 +1012,42 @@ el.canvas.addEventListener("pointermove", (evt) => {
 
 el.canvas.addEventListener("pointerleave", () => {
   el.canvasTooltip.classList.add("hidden");
+  if (state.hoveredHotspotId !== null) {
+    state.hoveredHotspotId = null;
+    renderCanvas();
+  }
 });
 
 el.canvas.addEventListener("pointerdown", (evt) => {
   if (!state.mergedPages.length) return;
   const pos = getNormalizedCanvasPos(evt);
+
+  // Editor Mode: Check corner resize handles first
+  const handleHit = hitTestResizeHandle(pos);
+  if (handleHit) {
+    const actual = state.hotspots.find((h) => h.id === handleHit.hotspot.id);
+    if (actual) {
+      state.pointer = {
+        active: true,
+        kind: "resize",
+        handle: handleHit.handle,
+        startNormX: pos.x,
+        startNormY: pos.y,
+        currNormX: pos.x,
+        currNormY: pos.y,
+        dragOffsetX: 0,
+        dragOffsetY: 0,
+        origRect: { x: actual.x, y: actual.y, w: actual.w, h: actual.h },
+        preDragSnapshot: createHistorySnapshot(`Resize ${actual.label}`),
+        moved: false,
+      };
+      el.canvas.setPointerCapture(evt.pointerId);
+      el.canvasTooltip.classList.add("hidden");
+      updateDragHud(actual, pos);
+      return;
+    }
+  }
+
   const hit = hitTestCanvas(pos.x, pos.y);
 
   // Simulator Mode: Click executes live GoodNotes navigation!
@@ -650,15 +1059,17 @@ el.canvas.addEventListener("pointerdown", (evt) => {
       state.simHistory.push(fromPage);
       state.simClicks++;
       state.currentPage = target;
+      state.selectedHotspotId = hit.item.id;
       state.flashRect = { x: hit.item.x, y: hit.item.y, w: hit.item.w, h: hit.item.h };
       setTimeout(() => {
         state.flashRect = null;
         renderCanvas();
-      }, 280);
+      }, 300);
       el.simBreadcrumb.textContent = `Page ${fromPage} → [${hit.item.label}] → Page ${target}`;
-      el.simClickCounter.textContent = `${state.simClicks} click${state.simClicks === 1 ? "" : "s"} tested`;
+      el.simClickCounter.textContent = `${state.simClicks} tap${state.simClicks === 1 ? "" : "s"} tested`;
       el.btnSimBack.disabled = state.simHistory.length === 0;
       refreshPageSelect();
+      refreshInspector();
       renderCanvas();
     } else if (hit.kind === "existing") {
       if (hit.item.isBroken) {
@@ -670,7 +1081,7 @@ el.canvas.addEventListener("pointerdown", (evt) => {
         state.simClicks++;
         state.currentPage = target;
         el.simBreadcrumb.textContent = `Page ${fromPage} → [Existing Link] → Page ${target}`;
-        el.simClickCounter.textContent = `${state.simClicks} click${state.simClicks === 1 ? "" : "s"} tested`;
+        el.simClickCounter.textContent = `${state.simClicks} tap${state.simClicks === 1 ? "" : "s"} tested`;
         el.btnSimBack.disabled = state.simHistory.length === 0;
         refreshPageSelect();
         renderCanvas();
@@ -679,7 +1090,7 @@ el.canvas.addEventListener("pointerdown", (evt) => {
     return;
   }
 
-  // Editor Mode: Select/Move existing hitbox or Draw new box
+  // Editor Mode: Select/Move existing link or Draw new box
   if (hit && hit.kind === "hotspot" && !state.drawMode) {
     const actual = state.hotspots.find((h) => h.id === hit.item.id);
     if (actual) {
@@ -687,40 +1098,53 @@ el.canvas.addEventListener("pointerdown", (evt) => {
       state.pointer = {
         active: true,
         kind: "move",
+        handle: null,
         startNormX: pos.x,
         startNormY: pos.y,
         currNormX: pos.x,
         currNormY: pos.y,
         dragOffsetX: pos.x - actual.x,
         dragOffsetY: pos.y - actual.y,
+        origRect: { x: actual.x, y: actual.y, w: actual.w, h: actual.h },
+        preDragSnapshot: createHistorySnapshot(`Move ${actual.label}`),
+        moved: false,
       };
       el.canvas.setPointerCapture(evt.pointerId);
+      el.canvasTooltip.classList.add("hidden");
       refreshInspector();
       renderCanvas();
     }
     return;
   }
 
-  // Start drawing a custom hitbox
+  // Start drawing a custom link box
   state.pointer = {
     active: true,
     kind: "draw",
+    handle: null,
     startNormX: pos.x,
     startNormY: pos.y,
     currNormX: pos.x,
     currNormY: pos.y,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    origRect: null,
+    preDragSnapshot: createHistorySnapshot("Draw Custom Link"),
+    moved: false,
   };
   el.canvas.setPointerCapture(evt.pointerId);
 });
 
 el.canvas.addEventListener("pointerup", (evt) => {
   if (!state.pointer.active) return;
-  const kind = state.pointer.kind;
-  const { startNormX, startNormY, currNormX, currNormY } = state.pointer;
+  const { kind, startNormX, startNormY, currNormX, currNormY, preDragSnapshot, moved } = state.pointer;
   state.pointer.active = false;
   state.pointer.kind = null;
+  state.pointer.handle = null;
+  state.pointer.origRect = null;
+  state.pointer.preDragSnapshot = null;
+  state.pointer.moved = false;
+  hideDragHud();
   if (el.canvas.hasPointerCapture(evt.pointerId)) {
     el.canvas.releasePointerCapture(evt.pointerId);
   }
@@ -729,6 +1153,7 @@ el.canvas.addEventListener("pointerup", (evt) => {
     const w = Math.abs(currNormX - startNormX);
     const h = Math.abs(currNormY - startNormY);
     if (w >= 0.015 && h >= 0.015) {
+      if (preDragSnapshot) pushUndoSnapshot("Draw Custom Link", preDragSnapshot);
       const id = `custom-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
       const nextTarget = Math.min(state.mergedPages.length, state.currentPage + 1);
       state.hotspots.push({
@@ -754,13 +1179,18 @@ el.canvas.addEventListener("pointerup", (evt) => {
       refreshInspector();
       renderCanvas();
     }
-  } else if (kind === "move") {
+  } else if (kind === "move" || kind === "resize") {
+    if (moved && preDragSnapshot) {
+      pushUndoSnapshot(preDragSnapshot.label, preDragSnapshot);
+    }
+    refreshInspector();
     refreshAuditAndStats();
+    renderCanvas();
   }
 });
 
 // ============================================================================
-// UI View Refreshes
+// UI View Refreshes & Visual Tap-Target Safety Meter
 // ============================================================================
 
 function refreshFileList() {
@@ -862,7 +1292,7 @@ function refreshInspector() {
 
   el.inspectorEmpty.classList.add("hidden");
   el.inspectorForm.classList.remove("hidden");
-  el.inspectorTargetPill.textContent = `${hs.group} → P.${hs.targetPage}`;
+  el.inspectorTargetPill.textContent = `${hs.label} → P.${hs.targetPage}`;
   el.inpLabel.value = hs.label;
   el.inpTarget.max = String(state.mergedPages.length);
   el.inpTarget.value = String(hs.targetPage);
@@ -875,6 +1305,61 @@ function refreshInspector() {
   el.inpPtReadout.innerHTML = ok
     ? `Size: ${wPt.toFixed(1)} × ${hPt.toFixed(1)} pt · <strong class="ok-text">GoodNotes Touch OK (≥36pt)</strong>`
     : `Size: ${wPt.toFixed(1)} × ${hPt.toFixed(1)} pt · <strong class="warn-text">Below 36pt iPad minimum!</strong>`;
+
+  if (el.btnApplyAllPages) {
+    const totalPages = state.mergedPages.length;
+    el.btnApplyAllPages.textContent =
+      hs.scope === "all"
+        ? `✓ "${hs.label}" Synced to All ${totalPages} Pages`
+        : `✦ Apply Selected Tab to All ${totalPages} Pages`;
+  }
+}
+
+function updateSafetyMeter(report) {
+  if (!el.safetyMeterPct || !el.safetyMeterFill || !el.safetyMeterDetail) return;
+
+  if (!report || report.totalLinks === 0) {
+    el.safetyMeterPct.textContent = "—";
+    el.safetyMeterPct.className = "safety-meter-pct";
+    el.safetyMeterFill.style.width = "0%";
+    el.safetyMeterFill.className = "safety-meter-fill";
+    el.safetyMeterBar?.setAttribute("aria-valuenow", "0");
+    el.safetyMeterDetail.textContent = "Load a planner to audit Apple Pencil & finger tap zones.";
+    if (el.ipadTouchBadge) {
+      el.ipadTouchBadge.textContent = "≥ 36pt Touch Safe";
+      el.ipadTouchBadge.classList.remove("is-warn");
+    }
+    return;
+  }
+
+  const total = report.totalLinks;
+  const small = report.smallTouchTargets.length;
+  const safe = Math.max(0, total - small);
+  const pct = Math.round((safe / total) * 100);
+
+  el.safetyMeterPct.textContent = `${pct}% Safe`;
+  el.safetyMeterFill.style.width = `${pct}%`;
+  el.safetyMeterBar?.setAttribute("aria-valuenow", String(pct));
+
+  const levelClass = pct === 100 ? "" : pct >= 80 ? "is-warn" : "is-bad";
+  el.safetyMeterPct.className = `safety-meter-pct ${levelClass}`.trim();
+  el.safetyMeterFill.className = `safety-meter-fill ${levelClass}`.trim();
+
+  if (small === 0) {
+    el.safetyMeterDetail.textContent = `${safe.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} links pass Apple's ≥36pt iPad standard.`;
+  } else {
+    el.safetyMeterDetail.textContent = `${safe}/${total} safe · ${small} target(s) below 36pt — drag a corner handle to enlarge.`;
+  }
+
+  if (el.ipadTouchBadge) {
+    if (small === 0) {
+      el.ipadTouchBadge.textContent = `✓ ≥ 36pt Touch Safe (${safe})`;
+      el.ipadTouchBadge.classList.remove("is-warn");
+    } else {
+      el.ipadTouchBadge.textContent = `⚠ ${small} Target${small === 1 ? "" : "s"} < 36pt`;
+      el.ipadTouchBadge.classList.add("is-warn");
+    }
+  }
 }
 
 function refreshAuditAndStats() {
@@ -897,6 +1382,8 @@ function refreshAuditAndStats() {
     state.lastAudit = null;
     el.badgeAuditPill.textContent = "";
     el.badgeAuditPill.className = "mini-pill hidden";
+    updateSafetyMeter(null);
+    syncStudioActiveChrome();
     return;
   }
 
@@ -904,6 +1391,9 @@ function refreshAuditAndStats() {
     includeExisting: el.auditIncludeExisting.checked,
   });
   state.lastAudit = report;
+
+  updateSafetyMeter(report);
+  syncStudioActiveChrome();
 
   el.badgeAuditPill.textContent = `${report.healthScore}`;
   el.badgeAuditPill.className = `mini-pill ${report.brokenLinks.length > 0 ? "is-bad" : "is-good"}`;
@@ -1003,6 +1493,7 @@ function refreshAllViews() {
   refreshPageSelect();
   refreshInspector();
   refreshAuditAndStats();
+  refreshHistoryButtons();
   renderCanvas();
 }
 
@@ -1121,9 +1612,54 @@ function bindEvents() {
     } catch {}
   });
 
+  // Compact Hero Overview Toggle
+  if (el.btnToggleHero) {
+    el.btnToggleHero.addEventListener("click", () => {
+      document.body.classList.toggle("hero-expanded");
+      syncStudioActiveChrome();
+    });
+  }
+
+  // Heatmap Toggle
+  if (el.btnHeatmapToggle) {
+    el.btnHeatmapToggle.addEventListener("click", () => {
+      state.heatmapOn = !state.heatmapOn;
+      syncHeatmapToggleUi();
+      renderCanvas();
+    });
+  }
+
+  // Undo / Redo Toolbar Buttons + Keyboard Shortcuts (Cmd/Ctrl+Z, Cmd/Ctrl+Shift+Z, Ctrl+Y)
+  if (el.btnUndo) el.btnUndo.addEventListener("click", performUndo);
+  if (el.btnRedo) el.btnRedo.addEventListener("click", performRedo);
+
+  document.addEventListener("keydown", (e) => {
+    if (el.proDialog?.open) return;
+    const tag = (e.target?.tagName || "").toUpperCase();
+    const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable;
+    if (inInput) return;
+
+    const mod = e.metaKey || e.ctrlKey;
+    if (mod && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      if (e.shiftKey) performRedo();
+      else performUndo();
+    } else if (mod && e.key.toLowerCase() === "y") {
+      e.preventDefault();
+      performRedo();
+    } else if ((e.key === "Delete" || e.key === "Backspace") && state.mode === "editor" && state.selectedHotspotId) {
+      e.preventDefault();
+      pushUndoSnapshot("Delete Selected Link");
+      state.hotspots = state.hotspots.filter((h) => h.id !== state.selectedHotspotId);
+      state.selectedHotspotId = null;
+      refreshAllViews();
+      showToast("Deleted selected tap area (Cmd/Ctrl+Z to undo).");
+    }
+  });
+
   // 1-Click Demos
-  el.btnDemoMerge.addEventListener("click", load20PageMergeDemo);
-  el.btnEmptyDemoMerge.addEventListener("click", load20PageMergeDemo);
+  el.btnDemoMerge.addEventListener("click", () => load20PageMergeDemo({ autoDemo: false }));
+  el.btnEmptyDemoMerge.addEventListener("click", () => load20PageMergeDemo({ autoDemo: false }));
   el.btnDemoAudit.addEventListener("click", loadBrokenLinkAuditDemo);
   el.btnEmptyDemoAudit.addEventListener("click", loadBrokenLinkAuditDemo);
 
@@ -1156,6 +1692,7 @@ function bindEvents() {
     }
     const count = Number(el.cfgTabCount.value) || 12;
     const edge = el.cfgTabEdge.value || "right";
+    pushUndoSnapshot(`Split ${count} ${edge} tabs`);
     state.hotspots = state.hotspots.filter((h) => h.group !== "sidebar-tab");
     const generated = generateSidebarTabsPreset({
       totalPages: state.mergedPages.length,
@@ -1177,6 +1714,7 @@ function bindEvents() {
     const sourcePage = Math.max(1, Math.min(state.mergedPages.length, Number(el.cfgCalPage.value) || 2));
     const offset = Number(el.cfgCalOffset.value) || 0;
     const firstTarget = Math.max(1, Math.min(state.mergedPages.length, Number(el.cfgCalTarget.value) || 3));
+    pushUndoSnapshot(`Auto-Map Calendar Page ${sourcePage}`);
     state.hotspots = state.hotspots.filter(
       (h) => !(h.group === "calendar-day" && h.sourcePage === sourcePage)
     );
@@ -1199,6 +1737,7 @@ function bindEvents() {
       showToast("Load a PDF first (or click the 1-Click 20-Page Demo).");
       return;
     }
+    pushUndoSnapshot("Stamp Home Button");
     state.hotspots = state.hotspots.filter((h) => h.group !== "back-to-index");
     const stamp = generateBackToIndexPreset({ totalPages: state.mergedPages.length, targetPage: 1 });
     state.hotspots.push(...stamp);
@@ -1217,10 +1756,12 @@ function bindEvents() {
   });
 
   el.btnClearHotspots.addEventListener("click", () => {
+    if (!state.hotspots.length) return;
+    pushUndoSnapshot("Clear All Links");
     state.hotspots = [];
     state.selectedHotspotId = null;
     refreshAllViews();
-    showToast("Cleared all studio link rules.");
+    showToast("Cleared all studio link rules (Cmd/Ctrl+Z to undo).");
   });
 
   // Colorway JSON Presets
@@ -1245,6 +1786,7 @@ function bindEvents() {
     try {
       const text = await file.text();
       const imported = importLayoutPresetJson(text);
+      pushUndoSnapshot(`Import ${file.name}`);
       state.hotspots = imported;
       state.selectedHotspotId = imported[0]?.id || null;
       refreshAllViews();
@@ -1290,6 +1832,7 @@ function bindEvents() {
     el.btnSimBack.disabled = state.simHistory.length === 0;
     el.simBreadcrumb.textContent = `Back → Page ${prev}`;
     refreshPageSelect();
+    refreshInspector();
     renderCanvas();
   });
 
@@ -1300,10 +1843,23 @@ function bindEvents() {
     showToast("GoodNotes Broken-Link Audit refreshed.");
   });
 
-  // Inspector Edits
+  // Inspector Edits (with clean Undo snapshot batching)
+  const captureInspectorFocus = () => {
+    if (!state.history.inspectorSnapshot) {
+      state.history.inspectorSnapshot = createHistorySnapshot("Edit Tab Inspector");
+    }
+  };
+  const commitInspectorSnapshotIfPending = () => {
+    if (state.history.inspectorSnapshot) {
+      pushUndoSnapshot("Edit Tab Properties", state.history.inspectorSnapshot);
+      state.history.inspectorSnapshot = null;
+    }
+  };
+
   const syncInspectorToState = () => {
     const hs = state.hotspots.find((h) => h.id === state.selectedHotspotId);
     if (!hs) return;
+    commitInspectorSnapshotIfPending();
     hs.label = el.inpLabel.value.trim() || hs.label;
     hs.targetPage = Math.max(1, Math.min(state.mergedPages.length || 1, Number(el.inpTarget.value) || 1));
     hs.scope = el.inpScope.value;
@@ -1313,25 +1869,53 @@ function bindEvents() {
     refreshAuditAndStats();
     renderCanvas();
   };
+
+  [el.inpLabel, el.inpTarget, el.inpScope].forEach((field) => {
+    field.addEventListener("focus", captureInspectorFocus);
+    field.addEventListener("blur", () => {
+      state.history.inspectorSnapshot = null;
+    });
+  });
   el.inpLabel.addEventListener("input", syncInspectorToState);
   el.inpTarget.addEventListener("input", syncInspectorToState);
   el.inpScope.addEventListener("change", syncInspectorToState);
+
+  // 1-Click "Apply Selected Tab to All Pages"
+  if (el.btnApplyAllPages) {
+    el.btnApplyAllPages.addEventListener("click", () => {
+      const hs = state.hotspots.find((h) => h.id === state.selectedHotspotId);
+      if (!hs || !state.mergedPages.length) return;
+      const totalPages = state.mergedPages.length;
+      if (hs.scope === "all") {
+        showToast(`"${hs.label}" is already synced across all ${totalPages} pages!`, 2600);
+        return;
+      }
+      pushUndoSnapshot(`Apply "${hs.label}" to All Pages`);
+      hs.scope = "all";
+      hs.outline = true;
+      delete hs.pageRange;
+      refreshAllViews();
+      showToast(`Applied "${hs.label}" across all ${totalPages} pages (${countTotalLinksToWrite()} total links)!`, 3200);
+    });
+  }
 
   el.btnJumpTarget.addEventListener("click", () => {
     const hs = state.hotspots.find((h) => h.id === state.selectedHotspotId);
     if (hs) {
       state.currentPage = hs.targetPage;
       refreshPageSelect();
+      refreshInspector();
       renderCanvas();
     }
   });
 
   el.btnDeleteHotspot.addEventListener("click", () => {
     if (!state.selectedHotspotId) return;
+    pushUndoSnapshot("Delete Selected Link");
     state.hotspots = state.hotspots.filter((h) => h.id !== state.selectedHotspotId);
     state.selectedHotspotId = null;
     refreshAllViews();
-    showToast("Deleted selected tap area.");
+    showToast("Deleted selected tap area (Cmd/Ctrl+Z to undo).");
   });
 
   // Export Buttons & Options
@@ -1398,15 +1982,27 @@ async function init() {
   } catch {
     // ignore
   }
+
+  const params = new URLSearchParams(window.location.search);
+  const demoParam = params.get("demo");
+
   const handleHash = () => {
     const hash = window.location.hash.toLowerCase();
     if (hash === "#auditor" || hash === "#audit") {
       setMode("auditor");
     }
   };
-  handleHash();
+
+  if (demoParam === "1") {
+    load20PageMergeDemo({ autoDemo: true });
+  } else if (demoParam === "audit") {
+    loadBrokenLinkAuditDemo();
+  } else {
+    handleHash();
+    refreshAllViews();
+  }
+
   window.addEventListener("hashchange", handleHash);
-  refreshAllViews();
 }
 
 init();

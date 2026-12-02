@@ -60,6 +60,10 @@
           Beat Canva's 200-page limit, split any margin into 12–24 master tabs, auto-map 31-day calendars,
           and audit broken links — <strong>zero cloud uploads, 100% offline in your browser</strong>.
         </p>
+        <div id="hero-active-summary" class="hero-compact-status" aria-live="polite">
+          <span class="compact-live-dot" aria-hidden="true"></span>
+          <span id="hero-active-summary-text">Active Atelier Project Ready</span>
+        </div>
         <div class="hero-cta-group">
           <button type="button" id="btn-demo-merge" class="btn btn-primary btn-lg">
             ⚡ 1-Click Demo: Merge &amp; Link 20-Page 2027 Planner
@@ -67,12 +71,15 @@
           <button type="button" id="btn-demo-audit" class="btn btn-secondary btn-lg">
             🔍 1-Click Demo: Free Broken-Link Auditor
           </button>
+          <button type="button" id="btn-toggle-hero" class="btn btn-ghost btn-sm hero-toggle-btn" aria-expanded="false">
+            Overview ↓
+          </button>
         </div>
         <div class="hero-trust-bar">
           <span class="trust-item"><span class="check-icon">✓</span> GoodNotes 6 &amp; Notability Tested</span>
-          <span class="trust-sep">·</span>
+          <span class="trust-sep" aria-hidden="true">·</span>
           <span class="trust-item"><span class="check-icon">✓</span> Instant iPad Tap Targets (&ge;36pt)</span>
-          <span class="trust-sep">·</span>
+          <span class="trust-sep" aria-hidden="true">·</span>
           <span class="trust-item"><span class="check-icon">✓</span> Free 15-Page Sample Export</span>
         </div>
       </div>
@@ -184,7 +191,7 @@
           <h2>3. Reusable Colorway Templates</h2>
           <span class="pill pill-honey">Shop Pro</span>
         </div>
-        <p class="hint">Reuse the exact same tab &amp; calendar clickable tab links across 5+ Etsy planner colorways in 1 click.</p>
+        <p class="hint">Reuse your exact tab &amp; calendar link layout across 5+ Etsy planner colorways in 1 click.</p>
         <div class="inline-buttons">
           <button type="button" id="btn-export-preset" class="btn btn-outline btn-sm">Save Tab Layout</button>
           <label class="btn btn-outline btn-sm file-btn">
@@ -200,30 +207,46 @@
       <div class="workspace-toolbar">
         <div class="mode-tabs" role="tablist" aria-label="Workspace mode">
           <button type="button" role="tab" id="tab-mode-editor" class="mode-tab is-active" aria-selected="true" data-mode="editor">
-            Tab Link Designer
+            Tab Designer
           </button>
           <button type="button" role="tab" id="tab-mode-simulator" class="mode-tab" aria-selected="false" data-mode="simulator">
-            Click-Test Like an iPad (Free)
+            iPad Click-Test
           </button>
           <button type="button" role="tab" id="tab-mode-auditor" class="mode-tab" aria-selected="false" data-mode="auditor">
-            Broken-Link Check (Free) <span id="badge-audit-pill" class="mini-pill hidden"></span>
+            Link Audit <span id="badge-audit-pill" class="mini-pill hidden"></span>
           </button>
         </div>
 
-        <div class="page-nav" aria-label="Page navigation">
-          <button type="button" id="btn-prev-page" class="btn btn-outline btn-sm" aria-label="Previous page">←</button>
-          <label class="sr-only" for="select-page">Jump to page</label>
-          <select id="select-page" class="page-select" aria-label="Current page"></select>
-          <button type="button" id="btn-next-page" class="btn btn-outline btn-sm" aria-label="Next page">→</button>
+        <div class="toolbar-right">
+          <div class="history-controls" aria-label="Undo and Redo">
+            <button type="button" id="btn-undo" class="btn btn-outline btn-icon" disabled aria-label="Undo last edit" title="Undo (Cmd/Ctrl+Z)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 14L4 9l5-5"/>
+                <path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+              </svg>
+            </button>
+            <button type="button" id="btn-redo" class="btn btn-outline btn-icon" disabled aria-label="Redo edit" title="Redo (Cmd/Ctrl+Shift+Z)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M15 14l5-5-5-5"/>
+                <path d="M4 20v-7a4 4 0 0 1 4-4h12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="page-nav" aria-label="Page navigation">
+            <button type="button" id="btn-prev-page" class="btn btn-outline btn-icon" aria-label="Previous page">←</button>
+            <label class="sr-only" for="select-page">Jump to page</label>
+            <select id="select-page" class="page-select" aria-label="Current page"></select>
+            <button type="button" id="btn-next-page" class="btn btn-outline btn-icon" aria-label="Next page">→</button>
+          </div>
         </div>
       </div>
 
       <!-- Simulator Status Bar (visible in simulator mode) -->
       <div id="simulator-bar" class="simulator-bar hidden" role="status" aria-live="polite">
         <div class="sim-left">
-          <span class="sim-device-pill">GoodNotes 6 iPad Simulator</span>
+          <span class="sim-device-pill">GoodNotes 6 iPad Preview</span>
           <button type="button" id="btn-sim-back" class="btn btn-ghost btn-sm" disabled>← Back</button>
-          <span id="sim-breadcrumb" class="sim-breadcrumb">Click any highlighted tab, day cell, or button on the iPad screen</span>
+          <span id="sim-breadcrumb" class="sim-breadcrumb">Click any highlighted tab, day cell, or Home button on the iPad screen</span>
         </div>
         <span id="sim-click-counter" class="pill pill-success">0 clicks tested</span>
       </div>
@@ -231,39 +254,48 @@
       <!-- Canvas Stage (Editor & Simulator) -->
       <div id="canvas-view" class="canvas-stage">
         <div id="ipad-shell" class="ipad-shell">
-          <div class="ipad-topbar" aria-hidden="true">
-            <div class="ipad-bezel-left">
-              <span class="ipad-camera-dot"></span>
-              <span class="ipad-title-text">GoodNotes 6 · Interactive iPad Tap Preview</span>
-            </div>
-            <span id="ipad-page-meta" class="ipad-meta">No PDF loaded</span>
-          </div>
-          <div class="canvas-wrap" id="canvas-wrap">
-            <canvas id="pdf-canvas" width="990" height="765" aria-label="Interactive PDF planner page canvas"></canvas>
-            <div id="canvas-empty-overlay" class="canvas-empty-overlay">
-              <div class="empty-hero">
-                <div class="empty-icon" aria-hidden="true">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                    <polyline points="14 2 14 8 20 8"/>
-                    <line x1="16" y1="13" x2="8" y2="13"/>
-                    <line x1="16" y1="17" x2="8" y2="17"/>
-                    <polyline points="10 9 9 9 8 9"/>
-                  </svg>
-                </div>
-                <h3>Load a Planner or Try the 1-Click Demo</h3>
-                <p>Merge multiple Canva PDFs, generate 3,000+ GoodNotes links, and click through every tab right here.</p>
-                <div class="empty-actions">
-                  <button type="button" id="btn-empty-demo-merge" class="btn btn-primary">
-                    Load 20-Page 2027 Planner Demo
-                  </button>
-                  <button type="button" id="btn-empty-demo-audit" class="btn btn-secondary">
-                    Load Broken-Link Audit Demo
-                  </button>
-                </div>
+          <div class="ipad-glass-bezel">
+            <div class="ipad-topbar">
+              <div class="ipad-bezel-left">
+                <span class="ipad-camera-dot" aria-hidden="true"></span>
+                <span class="ipad-title-text">GoodNotes 6 · iPad Studio</span>
+                <span id="ipad-page-meta" class="ipad-meta">No PDF loaded</span>
+              </div>
+              <div class="ipad-bezel-right">
+                <button type="button" id="btn-heatmap-toggle" class="ipad-chip is-on" aria-pressed="true" title="Highlight clickable tabs &amp; tap zones on canvas">
+                  Heatmap: ON
+                </button>
+                <span id="ipad-touch-badge" class="ipad-touch-badge">≥ 36pt Touch Safe</span>
               </div>
             </div>
-            <div id="canvas-tooltip" class="canvas-tooltip hidden" role="tooltip"></div>
+            <div class="canvas-wrap" id="canvas-wrap">
+              <canvas id="pdf-canvas" width="990" height="765" aria-label="Interactive PDF planner page canvas"></canvas>
+              <div id="canvas-empty-overlay" class="canvas-empty-overlay">
+                <div class="empty-hero">
+                  <div class="empty-icon" aria-hidden="true">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                      <polyline points="14 2 14 8 20 8"/>
+                      <line x1="16" y1="13" x2="8" y2="13"/>
+                      <line x1="16" y1="17" x2="8" y2="17"/>
+                      <polyline points="10 9 9 9 8 9"/>
+                    </svg>
+                  </div>
+                  <h3>Load a Planner or Try the 1-Click Demo</h3>
+                  <p>Merge multiple Canva PDFs, generate 3,000+ GoodNotes links, and click through every tab right here.</p>
+                  <div class="empty-actions">
+                    <button type="button" id="btn-empty-demo-merge" class="btn btn-primary">
+                      Load 20-Page 2027 Planner Demo
+                    </button>
+                    <button type="button" id="btn-empty-demo-audit" class="btn btn-secondary">
+                      Load Broken-Link Audit Demo
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div id="canvas-drag-hud" class="canvas-drag-hud hidden" aria-hidden="true"></div>
+              <div id="canvas-tooltip" class="canvas-tooltip hidden" role="tooltip"></div>
+            </div>
           </div>
         </div>
 
@@ -325,7 +357,7 @@
         </div>
 
         <div id="inspector-empty" class="empty-state">
-          Click any tab or link on the canvas to inspect its label, destination page, scope, or touch area — or enable <strong>Draw Custom Box</strong> to sketch a new link.
+          Click any tab or link on the canvas to inspect, drag-reposition, or corner-resize its tap zone — or enable <strong>Draw Custom Box</strong> to sketch a new link.
         </div>
 
         <form id="inspector-form" class="inspector-form hidden">
@@ -353,8 +385,12 @@
             Size: 60 × 44 pt · <strong class="ok-text">GoodNotes Touch OK (&ge;36pt)</strong>
           </div>
 
+          <button type="button" id="btn-apply-all-pages" class="btn btn-secondary btn-sm btn-block">
+            ✦ Apply Selected Tab to All Pages
+          </button>
+
           <div class="inline-buttons">
-            <button type="button" id="btn-jump-target" class="btn btn-secondary btn-sm">Preview Target</button>
+            <button type="button" id="btn-jump-target" class="btn btn-outline btn-sm">Preview Target</button>
             <button type="button" id="btn-delete-hotspot" class="btn btn-danger-outline btn-sm">Delete</button>
           </div>
         </form>
@@ -372,6 +408,17 @@
           <div><dt>Total Links to Write</dt><dd id="stat-total-links">0</dd></div>
           <div><dt>Link Standard</dt><dd class="link-std-val">GoodNotes 6 Instant Tap</dd></div>
         </dl>
+
+        <div id="safety-meter-wrap" class="safety-meter" aria-label="GoodNotes Tap-Target Safety Meter">
+          <div class="safety-meter-head">
+            <span class="safety-meter-title">iPad Tap-Target Safety (&ge;36pt)</span>
+            <span id="safety-meter-pct" class="safety-meter-pct">—</span>
+          </div>
+          <div class="safety-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="safety-meter-bar">
+            <div id="safety-meter-fill" class="safety-meter-fill" style="width: 0%"></div>
+          </div>
+          <div id="safety-meter-detail" class="safety-meter-detail">Load a planner to audit Apple Pencil &amp; finger tap zones.</div>
+        </div>
 
         <div class="export-options">
           <label class="checkbox-inline">
