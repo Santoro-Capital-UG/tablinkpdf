@@ -329,7 +329,7 @@ function loadBrokenLinkAuditDemo() {
     state.currentPage = 1;
     rebuildMergedPages();
     setMode("auditor");
-    showToast("Audit complete: detected 3 broken links, 1 tiny (<36pt) target & 1 rotated CropBox page!");
+    showToast("Audit complete: detected 3 broken links, 1 tiny (<36pt) target & 1 rotated page alignment!");
   } catch (err) {
     showToast(`Audit demo error: ${err.message}`, 5000);
   }
@@ -555,7 +555,7 @@ function renderCanvas() {
   // Update metadata labels
   el.ipadPageMeta.textContent = `Page ${state.currentPage} / ${state.mergedPages.length} · ${page.sourceName}`;
   el.pageGeometryMeta.textContent =
-    `${Math.round(page.visualWidth)}×${Math.round(page.visualHeight)}pt · /Rotate ${page.rotate}° · CropBox [${page.cropBox.join(", ")}]`;
+    `${Math.round(page.visualWidth)}×${Math.round(page.visualHeight)}pt · Orientation ${page.rotate}° · Alignment [${page.cropBox.join(", ")}]`;
 }
 
 // ============================================================================
@@ -748,7 +748,7 @@ el.canvas.addEventListener("pointerup", (evt) => {
       state.drawMode = false;
       el.btnDrawMode.setAttribute("aria-pressed", "false");
       refreshAllViews();
-      showToast(`Created custom hitbox on Page ${state.currentPage} → Page ${nextTarget}`);
+      showToast(`Created custom tap area on Page ${state.currentPage} → Page ${nextTarget}`);
     } else {
       state.selectedHotspotId = null;
       refreshInspector();
@@ -895,8 +895,8 @@ function refreshAuditAndStats() {
 
   if (!totalPages) {
     state.lastAudit = null;
-    el.badgeAuditPill.textContent = "—";
-    el.badgeAuditPill.className = "mini-pill";
+    el.badgeAuditPill.textContent = "";
+    el.badgeAuditPill.className = "mini-pill hidden";
     return;
   }
 
@@ -956,7 +956,7 @@ function refreshAuditAndStats() {
     appendRow("is-warn", `Small iPad Touch Target on Page ${s.pageNumber} (${s.label})`, s.reason, s.pageNumber);
   }
   for (const o of report.overlappingLinks) {
-    appendRow("is-warn", `Overlapping Hitboxes on Page ${o.pageNumber}`, o.reason, o.pageNumber);
+    appendRow("is-warn", `Overlapping Tap Areas on Page ${o.pageNumber}`, o.reason, o.pageNumber);
   }
   for (const g of report.geometryNotes) {
     appendRow("is-info", `Auto-Normalized Page ${g.pageNumber} Geometry`, g.message, g.pageNumber);
@@ -1063,7 +1063,7 @@ function runExport({ freeTestMode = false }) {
 
     downloadBlob(res.bytes, filename, "application/pdf");
 
-    const summary = `Exported ${res.stats.pageCount} pages · ${res.stats.linkCount} GoodNotes /Dest links · ${res.stats.outlineCount} Bookmarks · ${formatBytes(res.stats.byteLength)} (${elapsedMs} ms)`;
+    const summary = `Exported ${res.stats.pageCount} pages · ${res.stats.linkCount} GoodNotes tap links · ${res.stats.outlineCount} Bookmarks · ${formatBytes(res.stats.byteLength)} (${elapsedMs} ms)`;
     el.exportFeedback.textContent = summary;
     showToast(summary, 5000);
   } catch (err) {
@@ -1085,7 +1085,7 @@ async function applyLicenseKey(keyStr, silent = false) {
     } catch {
       // ignore storage errors in private mode
     }
-    el.licenseFeedback.textContent = `Verified offline via Ed25519! Active: ${res.planLabel} (${res.holder}, valid until ${res.exp}).`;
+    el.licenseFeedback.textContent = `Verified offline! Active license: ${res.planLabel} (${res.holder}, valid until ${res.exp}).`;
     el.licenseFeedback.className = "license-feedback is-ok";
     el.activeLicenseActions.classList.remove("hidden");
     el.dialogLimitBanner.classList.add("hidden");
@@ -1106,19 +1106,15 @@ async function applyLicenseKey(keyStr, silent = false) {
 // ============================================================================
 
 function bindEvents() {
-  // Theme toggle
+  // Theme toggle: Light-First Atelier Palette by default
   let savedTheme = null;
   try {
     savedTheme = localStorage.getItem(STORAGE_THEME_KEY);
   } catch {}
-  if (savedTheme === "dark" || savedTheme === "light") {
-    document.documentElement.dataset.theme = savedTheme;
-  }
+  document.documentElement.dataset.theme = savedTheme === "dark" ? "dark" : "light";
   el.btnThemeToggle.addEventListener("click", () => {
     const cur = document.documentElement.dataset.theme;
-    const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-    const isDarkNow = cur === "dark" || (!cur && prefersDark);
-    const next = isDarkNow ? "light" : "dark";
+    const next = cur === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem(STORAGE_THEME_KEY, next);
@@ -1216,7 +1212,7 @@ function bindEvents() {
     el.btnDrawMode.setAttribute("aria-pressed", String(state.drawMode));
     if (state.drawMode) {
       setMode("editor");
-      showToast("Drag anywhere on the PDF canvas to draw a custom clickable hitbox.");
+      showToast("Drag anywhere on the PDF canvas to draw a custom clickable tap area.");
     }
   });
 
@@ -1230,7 +1226,7 @@ function bindEvents() {
   // Colorway JSON Presets
   el.btnExportPreset.addEventListener("click", () => {
     if (!state.hotspots.length) {
-      showToast("Generate or draw at least one tab/hitbox before exporting a preset.");
+      showToast("Generate or draw at least one tab or link before saving a layout template.");
       return;
     }
     const entitlement = checkExportEntitlement({ feature: "json_preset_export" }, state.license);
@@ -1335,7 +1331,7 @@ function bindEvents() {
     state.hotspots = state.hotspots.filter((h) => h.id !== state.selectedHotspotId);
     state.selectedHotspotId = null;
     refreshAllViews();
-    showToast("Deleted selected hitbox.");
+    showToast("Deleted selected tap area.");
   });
 
   // Export Buttons & Options

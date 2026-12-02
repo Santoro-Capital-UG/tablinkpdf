@@ -1,0 +1,359 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="100%" height="100%" fill="none" role="img" aria-label="GoodNotes Digital Planner on iPad with TabLinkPDF Master Tabs">
+  <defs>
+    <!-- Background & Shadow Gradients -->
+    <linearGradient id="deskBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCF9F5"/>
+      <stop offset="50%" stop-color="#FBF7F2"/>
+      <stop offset="100%" stop-color="#F5EFEB"/>
+    </linearGradient>
+    <radialGradient id="deskGlow" cx="50%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.8"/>
+      <stop offset="60%" stop-color="#FBF7F2" stop-opacity="0.2"/>
+      <stop offset="100%" stop-color="#EFE8E1" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="130%" height="135%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#2D241E" flood-opacity="0.09"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#2D241E" flood-opacity="0.05"/>
+    </filter>
+    <filter id="pencilShadow" x="-30%" y="-10%" width="160%" height="130%" filterUnits="userSpaceOnUse">
+      <feDropShadow dx="3" dy="8" stdDeviation="6" flood-color="#2D241E" flood-opacity="0.12"/>
+    </filter>
+    <filter id="tabShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="1" dy="2" stdDeviation="2" flood-color="#2D241E" flood-opacity="0.1"/>
+    </filter>
+    <!-- Aluminum iPad Frame Gradient -->
+    <linearGradient id="ipadFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#EFEBE4"/>
+      <stop offset="50%" stop-color="#E4DDD3"/>
+      <stop offset="100%" stop-color="#D9D0C5"/>
+    </linearGradient>
+    <!-- Spiral Ring Gradient -->
+    <linearGradient id="goldSpiral" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#C4923E"/>
+      <stop offset="40%" stop-color="#EED59B"/>
+      <stop offset="70%" stop-color="#C4923E"/>
+      <stop offset="100%" stop-color="#8C6221"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 1. Canvas Backdrop -->
+  <rect width="640" height="400" fill="url(#deskBg)"/>
+  <rect width="640" height="400" fill="url(#deskGlow)"/>
+
+  <!-- Subtle Linen Texture Lines -->
+  <line x1="0" y1="390" x2="640" y2="390" stroke="#E8DFD5" stroke-width="1"/>
+  <line x1="20" y1="20" x2="20" y2="380" stroke="#F0E8DF" stroke-width="1" stroke-dasharray="4 6"/>
+
+  <!-- 2. Apple Pencil (Left Margin) -->
+  <g id="apple-pencil" transform="translate(32, 60)" filter="url(#pencilShadow)">
+    <!-- Main Body -->
+    <rect x="0" y="24" width="9" height="236" rx="4.5" fill="#FAFAFA" stroke="#E5E0D8" stroke-width="0.75"/>
+    <line x1="4.5" y1="28" x2="4.5" y2="256" stroke="#FFFFFF" stroke-width="1.5"/>
+    <!-- Pencil Tip Cone -->
+    <path d="M0 24L4.5 0L9 24Z" fill="#F4F0E8" stroke="#D9D2C7" stroke-width="0.5"/>
+    <!-- Fine Graphite Point -->
+    <path d="M3.5 6L4.5 0L5.5 6Z" fill="#5A4E45"/>
+    <!-- Top Cap / Charging Ring -->
+    <rect x="0" y="250" width="9" height="10" rx="1" fill="#ECE7DF"/>
+    <line x1="1" y1="252" x2="8" y2="252" stroke="#C4923E" stroke-width="0.75"/>
+    <!-- Apple Logo micro silhouette -->
+    <circle cx="4.5" cy="242" r="1.2" fill="#C5BCB1"/>
+  </g>
+
+  <!-- 3. Sleek iPad Pro Enclosure -->
+  <g id="ipad" transform="translate(68, 22)" filter="url(#softShadow)">
+    <!-- Aluminum Outer Bezel -->
+    <rect x="0" y="0" width="544" height="352" rx="24" fill="url(#ipadFrame)" stroke="#CEC5B8" stroke-width="1"/>
+    <!-- Thin Inner Glass Bezel -->
+    <rect x="7" y="7" width="530" height="338" rx="18" fill="#1C1815"/>
+    <!-- True Display Glass Screen -->
+    <rect x="15" y="15" width="514" height="322" rx="12" fill="#FFFFFF"/>
+
+    <!-- GoodNotes 6 App Header Bar -->
+    <g id="gn-header" transform="translate(15, 15)">
+      <rect width="514" height="28" fill="#FAF6F2" rx="12"/>
+      <rect y="16" width="514" height="12" fill="#FAF6F2"/>
+      <line x1="0" y1="28" x2="514" y2="28" stroke="#EFE8E1" stroke-width="1"/>
+      
+      <!-- Back Chevron & Document Title -->
+      <path d="M14 14L10 10L14 6" stroke="#6E5F55" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="22" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="9" font-weight="600" fill="#2D241E">
+        2027 Atelier Planner (Merged).pdf
+      </text>
+      <text x="175" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="8" fill="#9C8E84">
+        · 420 Pages · GoodNotes 6 Tap Active
+      </text>
+
+      <!-- Miniature Stationery Toolbar Icons -->
+      <g transform="translate(390, 8)">
+        <!-- Pen Tool (Active Terracotta) -->
+        <rect x="0" y="0" width="18" height="12" rx="3" fill="#C86D51"/>
+        <path d="M5 9L9 3L13 9" stroke="#FFFFFF" stroke-width="1" stroke-linecap="round"/>
+        <!-- Highlighter -->
+        <rect x="22" y="0" width="18" height="12" rx="3" fill="#F0E8DF"/>
+        <path d="M26 8L32 4" stroke="#6E5F55" stroke-width="1.2" stroke-linecap="round"/>
+        <!-- Lasso / Tap Link Mode -->
+        <rect x="44" y="0" width="18" height="12" rx="3" fill="#EEF4F0"/>
+        <circle cx="53" cy="6" r="3.5" stroke="#4E6E58" stroke-width="1" stroke-dasharray="2 1.5"/>
+        <!-- Share / Export -->
+        <path d="M74 3V9M71 6L74 3L77 6" stroke="#6E5F55" stroke-width="1" stroke-linecap="round"/>
+      </g>
+    </g>
+
+    <!-- Digital Planner Double-Page Spread -->
+    <g id="planner-spread" transform="translate(25, 52)">
+      <!-- Left Page: Monthly Overview & Mini Calendar -->
+      <rect x="0" y="0" width="232" height="270" rx="3" fill="#FCFAF8"/>
+      
+      <!-- Left Page Header -->
+      <text x="16" y="24" font-family="Palatino, 'Palatino Linotype', Georgia, serif" font-size="13" font-weight="700" fill="#2D241E" letter-spacing="-0.01em">
+        JANUARY 2027
+      </text>
+      <text x="16" y="36" font-family="-apple-system, sans-serif" font-size="7.5" fill="#9C8E84" letter-spacing="0.04em">
+        WEEK 02 · 1-CLICK HYPERLINKED
+      </text>
+      <line x1="16" y1="42" x2="216" y2="42" stroke="#E8DFD5" stroke-width="0.75"/>
+
+      <!-- Calendar Weekday Headers -->
+      <g transform="translate(16, 52)" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#9C8E84" text-anchor="middle">
+        <text x="12" y="0">M</text>
+        <text x="39" y="0">T</text>
+        <text x="66" y="0">W</text>
+        <text x="93" y="0">T</text>
+        <text x="120" y="0">F</text>
+        <text x="147" y="0">S</text>
+        <text x="174" y="0">S</text>
+      </g>
+
+      <!-- Calendar 31-Day Grid Cells (TabLinkPDF Auto-Mapped) -->
+      <g transform="translate(16, 60)" font-family="-apple-system, sans-serif" font-size="7.5">
+        <!-- Week 1 (Jan 2027 starts on Friday) -->
+        <text x="120" y="10" fill="#2D241E" text-anchor="middle">1</text>
+        <text x="147" y="10" fill="#2D241E" text-anchor="middle">2</text>
+        <text x="174" y="10" fill="#2D241E" text-anchor="middle">3</text>
+        
+        <!-- Week 2 -->
+        <text x="12" y="24" fill="#2D241E" text-anchor="middle">4</text>
+        <text x="39" y="24" fill="#2D241E" text-anchor="middle">5</text>
+        <text x="66" y="24" fill="#2D241E" text-anchor="middle">6</text>
+        <text x="93" y="24" fill="#2D241E" text-anchor="middle">7</text>
+        <text x="120" y="24" fill="#2D241E" text-anchor="middle">8</text>
+        <text x="147" y="24" fill="#2D241E" text-anchor="middle">9</text>
+        <text x="174" y="24" fill="#2D241E" text-anchor="middle">10</text>
+
+        <!-- Week 3 (Selected Day 15 with Terracotta Circle) -->
+        <text x="12" y="38" fill="#2D241E" text-anchor="middle">11</text>
+        <text x="39" y="38" fill="#2D241E" text-anchor="middle">12</text>
+        <text x="66" y="38" fill="#2D241E" text-anchor="middle">13</text>
+        <text x="93" y="38" fill="#2D241E" text-anchor="middle">14</text>
+        
+        <!-- Highlighted Active Link Node on Day 15 -->
+        <circle cx="120" cy="35" r="7.5" fill="#C86D51"/>
+        <text x="120" y="38" fill="#FFFFFF" font-weight="700" text-anchor="middle">15</text>
+        <circle cx="120" cy="35" r="10" stroke="#C86D51" stroke-width="0.8" stroke-dasharray="2 1.5"/>
+
+        <text x="147" y="38" fill="#2D241E" text-anchor="middle">16</text>
+        <text x="174" y="38" fill="#2D241E" text-anchor="middle">17</text>
+
+        <!-- Week 4 -->
+        <text x="12" y="52" fill="#2D241E" text-anchor="middle">18</text>
+        <text x="39" y="52" fill="#2D241E" text-anchor="middle">19</text>
+        <text x="66" y="52" fill="#2D241E" text-anchor="middle">20</text>
+        <text x="93" y="52" fill="#2D241E" text-anchor="middle">21</text>
+        <text x="120" y="52" fill="#2D241E" text-anchor="middle">22</text>
+        <text x="147" y="52" fill="#2D241E" text-anchor="middle">23</text>
+        <text x="174" y="52" fill="#2D241E" text-anchor="middle">24</text>
+
+        <!-- Week 5 -->
+        <text x="12" y="66" fill="#2D241E" text-anchor="middle">25</text>
+        <text x="39" y="66" fill="#2D241E" text-anchor="middle">26</text>
+        <text x="66" y="66" fill="#2D241E" text-anchor="middle">27</text>
+        <text x="93" y="66" fill="#2D241E" text-anchor="middle">28</text>
+        <text x="120" y="66" fill="#2D241E" text-anchor="middle">29</text>
+        <text x="147" y="66" fill="#2D241E" text-anchor="middle">30</text>
+        <text x="174" y="66" fill="#2D241E" text-anchor="middle">31</text>
+      </g>
+
+      <!-- Left Page Bottom: Habit & Reflection Cards -->
+      <g transform="translate(16, 142)">
+        <rect width="92" height="60" rx="4" fill="#FAF5EF" stroke="#EFE6DC" stroke-width="0.75"/>
+        <text x="8" y="14" font-family="-apple-system, sans-serif" font-size="7" font-weight="600" fill="#2D241E">HABIT TRACKER</text>
+        <circle cx="14" cy="28" r="3" fill="#4E6E58"/>
+        <text x="22" y="30" font-family="-apple-system, sans-serif" font-size="6.5" fill="#6E5F55">Hydration (2L)</text>
+        <circle cx="14" cy="42" r="3" fill="#C4923E"/>
+        <text x="22" y="44" font-family="-apple-system, sans-serif" font-size="6.5" fill="#6E5F55">Morning Walk</text>
+
+        <rect x="100" y="0" width="100" height="60" rx="4" fill="#FAF5EF" stroke="#EFE6DC" stroke-width="0.75"/>
+        <text x="108" y="14" font-family="-apple-system, sans-serif" font-size="7" font-weight="600" fill="#2D241E">WEEKLY FOCUS</text>
+        <line x1="108" y1="26" x2="190" y2="26" stroke="#E8DFD5" stroke-width="0.75"/>
+        <line x1="108" y1="38" x2="190" y2="38" stroke="#E8DFD5" stroke-width="0.75"/>
+        <line x1="108" y1="50" x2="170" y2="50" stroke="#E8DFD5" stroke-width="0.75"/>
+      </g>
+
+      <!-- "Back to Index" Home Button stamped on page -->
+      <g transform="translate(16, 238)">
+        <rect width="64" height="18" rx="4" fill="#EEF4F0" stroke="#B8D5C2" stroke-width="0.75"/>
+        <path d="M8 9L12 6L16 9V14H8Z" fill="#4E6E58"/>
+        <text x="20" y="12" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#2C4834">
+          INDEX (P.1)
+        </text>
+      </g>
+
+      <!-- Center Gold Spiral Rings -->
+      <g id="center-spirals" transform="translate(230, 10)">
+        <line x1="2" y1="0" x2="2" y2="250" stroke="#E8DFD5" stroke-width="1"/>
+        <!-- Repeated Twin Rings -->
+        <g stroke="url(#goldSpiral)" stroke-width="2.2" stroke-linecap="round" fill="none">
+          <ellipse cx="2" cy="18" rx="5" ry="2"/>
+          <ellipse cx="2" cy="38" rx="5" ry="2"/>
+          <ellipse cx="2" cy="58" rx="5" ry="2"/>
+          <ellipse cx="2" cy="78" rx="5" ry="2"/>
+          <ellipse cx="2" cy="98" rx="5" ry="2"/>
+          <ellipse cx="2" cy="118" rx="5" ry="2"/>
+          <ellipse cx="2" cy="138" rx="5" ry="2"/>
+          <ellipse cx="2" cy="158" rx="5" ry="2"/>
+          <ellipse cx="2" cy="178" rx="5" ry="2"/>
+          <ellipse cx="2" cy="198" rx="5" ry="2"/>
+          <ellipse cx="2" cy="218" rx="5" ry="2"/>
+          <ellipse cx="2" cy="238" rx="5" ry="2"/>
+        </g>
+      </g>
+
+      <!-- Right Page: Daily Schedule & Priority Breakdown -->
+      <rect x="236" y="0" width="220" height="270" rx="3" fill="#FFFFFF"/>
+      
+      <!-- Right Page Header -->
+      <text x="252" y="24" font-family="Palatino, 'Palatino Linotype', Georgia, serif" font-size="13" font-weight="700" fill="#2D241E">
+        FRIDAY · JAN 15
+      </text>
+      <text x="252" y="36" font-family="-apple-system, sans-serif" font-size="7.5" fill="#9C8E84" letter-spacing="0.04em">
+        SCHEDULE &amp; TIME BLOCKS
+      </text>
+      <line x1="252" y1="42" x2="444" y2="42" stroke="#E8DFD5" stroke-width="0.75"/>
+
+      <!-- Timed Schedule Items -->
+      <g transform="translate(252, 54)" font-family="-apple-system, sans-serif" font-size="7.5">
+        <text x="0" y="10" font-weight="600" fill="#9C8E84">08:00</text>
+        <rect x="28" y="1" width="160" height="14" rx="3" fill="#FAF6F0"/>
+        <text x="34" y="10" fill="#2D241E">Morning Coffee &amp; Concept Sketch</text>
+
+        <text x="0" y="32" font-weight="600" fill="#9C8E84">10:00</text>
+        <rect x="28" y="23" width="160" height="14" rx="3" fill="#FAF6F0"/>
+        <text x="34" y="32" fill="#2D241E">Export Canva Part 1 + Part 2 (PDF)</text>
+
+        <!-- Highlighted Task Target connected to Day 15 -->
+        <text x="0" y="54" font-weight="700" fill="#C86D51">12:30</text>
+        <rect x="28" y="44" width="160" height="18" rx="4" fill="#FDF2EE" stroke="#C86D51" stroke-width="0.75"/>
+        <circle cx="36" cy="53" r="2.5" fill="#C86D51"/>
+        <text x="44" y="55" font-weight="600" fill="#AE583E">Auto-Map Tabs in TabLinkPDF Studio</text>
+
+        <text x="0" y="78" font-weight="600" fill="#9C8E84">15:00</text>
+        <rect x="28" y="69" width="160" height="14" rx="3" fill="#FAF6F0"/>
+        <text x="34" y="78" fill="#2D241E">iPad GoodNotes 6 Live Tap Audit</text>
+
+        <text x="0" y="100" font-weight="600" fill="#9C8E84">17:00</text>
+        <rect x="28" y="91" width="160" height="14" rx="3" fill="#FAF6F0"/>
+        <text x="34" y="100" fill="#2D241E">Publish to Etsy Shop (5 Colorways)</text>
+      </g>
+
+      <!-- Right Page Lower: Design Notes Area -->
+      <g transform="translate(252, 172)">
+        <text x="0" y="0" font-family="-apple-system, sans-serif" font-size="7" font-weight="600" fill="#2D241E">DAILY NOTES &amp; SKETCHES</text>
+        <!-- Subtle dot grid -->
+        <g fill="#D5C7B8">
+          <circle cx="4" cy="14" r="0.75"/><circle cx="24" cy="14" r="0.75"/><circle cx="44" cy="14" r="0.75"/><circle cx="64" cy="14" r="0.75"/><circle cx="84" cy="14" r="0.75"/><circle cx="104" cy="14" r="0.75"/><circle cx="124" cy="14" r="0.75"/><circle cx="144" cy="14" r="0.75"/><circle cx="164" cy="14" r="0.75"/><circle cx="184" cy="14" r="0.75"/>
+          <circle cx="4" cy="28" r="0.75"/><circle cx="24" cy="28" r="0.75"/><circle cx="44" cy="28" r="0.75"/><circle cx="64" cy="28" r="0.75"/><circle cx="84" cy="28" r="0.75"/><circle cx="104" cy="28" r="0.75"/><circle cx="124" cy="28" r="0.75"/><circle cx="144" cy="28" r="0.75"/><circle cx="164" cy="28" r="0.75"/><circle cx="184" cy="28" r="0.75"/>
+          <circle cx="4" cy="42" r="0.75"/><circle cx="24" cy="42" r="0.75"/><circle cx="44" cy="42" r="0.75"/><circle cx="64" cy="42" r="0.75"/><circle cx="84" cy="42" r="0.75"/><circle cx="104" cy="42" r="0.75"/><circle cx="124" cy="42" r="0.75"/><circle cx="144" cy="42" r="0.75"/><circle cx="164" cy="42" r="0.75"/><circle cx="184" cy="42" r="0.75"/>
+          <circle cx="4" cy="56" r="0.75"/><circle cx="24" cy="56" r="0.75"/><circle cx="44" cy="56" r="0.75"/><circle cx="64" cy="56" r="0.75"/><circle cx="84" cy="56" r="0.75"/><circle cx="104" cy="56" r="0.75"/><circle cx="124" cy="56" r="0.75"/><circle cx="144" cy="56" r="0.75"/><circle cx="164" cy="56" r="0.75"/><circle cx="184" cy="56" r="0.75"/>
+        </g>
+      </g>
+
+      <!-- 4. Tactile Staggered Monthly Index Tabs along Right Margin -->
+      <g id="staggered-tabs" transform="translate(456, 12)" filter="url(#tabShadow)">
+        <!-- Tab JAN: Terracotta (Active) -->
+        <g transform="translate(0, 0)">
+          <path d="M0 0H24C27 0 29 2 29 5V17C29 20 27 22 24 22H0V0Z" fill="#C86D51"/>
+          <text x="14" y="14" font-family="-apple-system, sans-serif" font-size="7" font-weight="700" fill="#FFFFFF" text-anchor="middle">JAN</text>
+        </g>
+        <!-- Tab FEB: Botanical Sage -->
+        <g transform="translate(0, 24)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#4E6E58"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#EEF4F0" text-anchor="middle">FEB</text>
+        </g>
+        <!-- Tab MAR: Honey Ochre -->
+        <g transform="translate(0, 46)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#C4923E"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FEF8EC" text-anchor="middle">MAR</text>
+        </g>
+        <!-- Tab APR: Warm Sand -->
+        <g transform="translate(0, 68)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#A89485"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">APR</text>
+        </g>
+        <!-- Tab MAY: Terracotta Soft -->
+        <g transform="translate(0, 90)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#D97E63"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">MAY</text>
+        </g>
+        <!-- Tab JUN: Botanical Sage -->
+        <g transform="translate(0, 112)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#4E6E58"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#EEF4F0" text-anchor="middle">JUN</text>
+        </g>
+        <!-- Tab JUL: Honey Ochre -->
+        <g transform="translate(0, 134)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#C4923E"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FEF8EC" text-anchor="middle">JUL</text>
+        </g>
+        <!-- Tab AUG: Warm Sand -->
+        <g transform="translate(0, 156)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#A89485"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">AUG</text>
+        </g>
+        <!-- Tab SEP: Terracotta -->
+        <g transform="translate(0, 178)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#C86D51"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">SEP</text>
+        </g>
+        <!-- Tab OCT: Botanical Sage -->
+        <g transform="translate(0, 200)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#4E6E58"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#EEF4F0" text-anchor="middle">OCT</text>
+        </g>
+        <!-- Tab NOV: Honey Ochre -->
+        <g transform="translate(0, 222)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#C4923E"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FEF8EC" text-anchor="middle">NOV</text>
+        </g>
+        <!-- Tab DEC: Deep Espresso -->
+        <g transform="translate(0, 244)">
+          <path d="M0 0H20C22.5 0 24 1.5 24 4V16C24 18.5 22.5 20 20 20H0V0Z" fill="#2D241E"/>
+          <text x="11" y="13" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="600" fill="#FAF6F2" text-anchor="middle">DEC</text>
+        </g>
+      </g>
+
+      <!-- 5. Delicate Link Arcs (Visualizing Instant Tap Connections) -->
+      <!-- Link Arc 1: From Day 15 to Timed Task -->
+      <path d="M136 95 C 170 85, 230 90, 276 102" stroke="#C86D51" stroke-width="1.25" stroke-dasharray="3 2" fill="none"/>
+      <circle cx="276" cy="102" r="2" fill="#C86D51"/>
+
+      <!-- Link Arc 2: From JAN Tab to Monthly Spread -->
+      <path d="M456 22 C 380 -8, 200 4, 180 20" stroke="#C4923E" stroke-width="1.25" stroke-dasharray="3 2" fill="none"/>
+      <circle cx="180" cy="20" r="2" fill="#C4923E"/>
+
+      <!-- Floating Touch Target Inspector Badge -->
+      <g transform="translate(196, 234)" filter="url(#tabShadow)">
+        <rect width="186" height="24" rx="12" fill="#FFFFFF" stroke="#E8DFD5" stroke-width="1"/>
+        <circle cx="14" cy="12" r="4.5" fill="#EEF4F0" stroke="#4E6E58" stroke-width="1"/>
+        <path d="M12 12L13.5 13.5L16 10.5" stroke="#4E6E58" stroke-width="1" stroke-linecap="round"/>
+        <text x="24" y="15" font-family="-apple-system, sans-serif" font-size="7.5" font-weight="600" fill="#2D241E">
+          Touch Area: 64 × 42 pt
+        </text>
+        <rect x="118" y="5" width="58" height="14" rx="7" fill="#EEF4F0"/>
+        <text x="147" y="15" font-family="-apple-system, sans-serif" font-size="6.5" font-weight="700" fill="#2C4834" text-anchor="middle">
+          Touch OK &#8805;36pt
+        </text>
+      </g>
+    </g>
+  </g>
+</svg>
