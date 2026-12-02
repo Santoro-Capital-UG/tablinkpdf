@@ -71,35 +71,68 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
   const bundleJs = fs.readFileSync(path.join(SITE_DIR, "samples_bundle.js"), "utf8");
   const guideHtml = fs.readFileSync(path.join(SITE_DIR, "canva-200-page-limit-goodnotes-hyperlinks.html"), "utf8");
   const checkerHtml = fs.readFileSync(path.join(SITE_DIR, "goodnotes-broken-link-checker-free.html"), "utf8");
+  const gnFixHtml = fs.readFileSync(path.join(SITE_DIR, "goodnotes-hyperlinks-not-working-fix.html"), "utf8");
+  const mergerHtml = fs.readFileSync(path.join(SITE_DIR, "canva-pdf-merger-over-200-pages.html"), "utf8");
+  const notabilityHtml = fs.readFileSync(path.join(SITE_DIR, "notability-digital-planner-tabs-generator.html"), "utf8");
   const llmsTxt = fs.readFileSync(path.join(SITE_DIR, "llms.txt"), "utf8");
+  const sitemapXml = fs.readFileSync(path.join(SITE_DIR, "sitemap.xml"), "utf8");
 
-  assert.match(
-    html,
-    /content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';"/,
-    "index.html must contain exact strict Zero-Upload CSP"
-  );
-  assert.match(
-    guideHtml,
-    /content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';"/,
-    "canva-200-page-limit-goodnotes-hyperlinks.html must contain exact strict Zero-Upload CSP"
-  );
-  assert.match(
-    checkerHtml,
-    /content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';"/,
-    "goodnotes-broken-link-checker-free.html must contain exact strict Zero-Upload CSP"
-  );
-  assert.match(html, /<meta name="color-scheme" content="light dark">/, "Missing color-scheme meta tag in index.html");
-  assert.match(guideHtml, /<meta name="color-scheme" content="light dark">/, "Missing color-scheme meta tag in guide");
-  assert.match(checkerHtml, /<meta name="color-scheme" content="light dark">/, "Missing color-scheme meta tag in checker");
+  const ogCardPath = path.join(SITE_DIR, "assets", "og-card.png");
+  assert.ok(fs.existsSync(ogCardPath) && fs.statSync(ogCardPath).size > 10000, "Missing site/assets/og-card.png");
+
+  const htmlPages = {
+    "index.html": html,
+    "canva-200-page-limit-goodnotes-hyperlinks.html": guideHtml,
+    "goodnotes-broken-link-checker-free.html": checkerHtml,
+    "goodnotes-hyperlinks-not-working-fix.html": gnFixHtml,
+    "canva-pdf-merger-over-200-pages.html": mergerHtml,
+    "notability-digital-planner-tabs-generator.html": notabilityHtml,
+  };
+
+  for (const [fname, content] of Object.entries(htmlPages)) {
+    assert.match(
+      content,
+      /content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';"/,
+      `${fname} must contain exact strict Zero-Upload CSP`
+    );
+    assert.match(content, /<meta name="color-scheme" content="light dark">/, `Missing color-scheme meta tag in ${fname}`);
+    assert.ok(
+      content.includes('property="og:image" content="https://santoro-capital-ug.github.io/tablinkpdf/assets/og-card.png"'),
+      `Missing og:image in ${fname}`
+    );
+    assert.ok(content.includes('property="og:image:width" content="1280"'), `Missing og:image:width in ${fname}`);
+    assert.ok(content.includes('property="og:image:height" content="720"'), `Missing og:image:height in ${fname}`);
+    assert.ok(content.includes('name="twitter:card" content="summary_large_image"'), `Missing twitter:card in ${fname}`);
+    assert.ok(
+      content.includes('name="twitter:image" content="https://santoro-capital-ug.github.io/tablinkpdf/assets/og-card.png"'),
+      `Missing twitter:image in ${fname}`
+    );
+    const ldBlocks = [...content.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
+    assert.ok(ldBlocks.length >= 1, `Missing JSON-LD structured data in ${fname}`);
+    for (const block of ldBlocks) {
+      JSON.parse(block[1]);
+    }
+  }
+
+  for (const slug of [
+    "https://santoro-capital-ug.github.io/tablinkpdf/",
+    "canva-200-page-limit-goodnotes-hyperlinks.html",
+    "goodnotes-broken-link-checker-free.html",
+    "goodnotes-hyperlinks-not-working-fix.html",
+    "canva-pdf-merger-over-200-pages.html",
+    "notability-digital-planner-tabs-generator.html",
+  ]) {
+    assert.ok(sitemapXml.includes(slug), `sitemap.xml missing ${slug}`);
+  }
+
   assert.match(css, /color-scheme:\s*light dark;/, "Missing :root color-scheme light dark");
   assert.match(html, /<dialog[^>]+closedby="any"/, "Missing accessible <dialog closedby='any'>");
   assert.match(appJs, /e\.target === el\.proDialog/, "Missing Safari backdrop click fallback for <dialog>");
 
   const siteFiles = {
-    "index.html": html,
-    "canva-200-page-limit-goodnotes-hyperlinks.html": guideHtml,
-    "goodnotes-broken-link-checker-free.html": checkerHtml,
+    ...htmlPages,
     "llms.txt": llmsTxt,
+    "sitemap.xml": sitemapXml,
     "styles.css": css,
     "app.js": appJs,
     "core.js": coreJs,
