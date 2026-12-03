@@ -74,6 +74,10 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
   const gnFixHtml = fs.readFileSync(path.join(SITE_DIR, "goodnotes-hyperlinks-not-working-fix.html"), "utf8");
   const mergerHtml = fs.readFileSync(path.join(SITE_DIR, "canva-pdf-merger-over-200-pages.html"), "utf8");
   const notabilityHtml = fs.readFileSync(path.join(SITE_DIR, "notability-digital-planner-tabs-generator.html"), "utf8");
+  const template2027Html = fs.readFileSync(path.join(SITE_DIR, "2027-goodnotes-digital-planner-hyperlink-template.html"), "utf8");
+  const howToFreeHtml = fs.readFileSync(path.join(SITE_DIR, "how-to-hyperlink-pdf-for-goodnotes-6-free.html"), "utf8");
+  const canvaFixHtml = fs.readFileSync(path.join(SITE_DIR, "canva-planner-links-not-working-goodnotes.html"), "utf8");
+  const tabSizeHtml = fs.readFileSync(path.join(SITE_DIR, "ipad-digital-planner-tab-size-guide-goodnotes.html"), "utf8");
   const llmsTxt = fs.readFileSync(path.join(SITE_DIR, "llms.txt"), "utf8");
   const sitemapXml = fs.readFileSync(path.join(SITE_DIR, "sitemap.xml"), "utf8");
 
@@ -82,6 +86,10 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
 
   const htmlPages = {
     "index.html": html,
+    "2027-goodnotes-digital-planner-hyperlink-template.html": template2027Html,
+    "how-to-hyperlink-pdf-for-goodnotes-6-free.html": howToFreeHtml,
+    "canva-planner-links-not-working-goodnotes.html": canvaFixHtml,
+    "ipad-digital-planner-tab-size-guide-goodnotes.html": tabSizeHtml,
     "canva-200-page-limit-goodnotes-hyperlinks.html": guideHtml,
     "goodnotes-broken-link-checker-free.html": checkerHtml,
     "goodnotes-hyperlinks-not-working-fix.html": gnFixHtml,
@@ -116,11 +124,16 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
 
   for (const slug of [
     "https://tablinkpdf.com/",
+    "2027-goodnotes-digital-planner-hyperlink-template.html",
+    "how-to-hyperlink-pdf-for-goodnotes-6-free.html",
+    "canva-planner-links-not-working-goodnotes.html",
+    "ipad-digital-planner-tab-size-guide-goodnotes.html",
     "canva-200-page-limit-goodnotes-hyperlinks.html",
     "goodnotes-broken-link-checker-free.html",
     "goodnotes-hyperlinks-not-working-fix.html",
     "canva-pdf-merger-over-200-pages.html",
     "notability-digital-planner-tabs-generator.html",
+    "imprint.html",
   ]) {
     assert.ok(sitemapXml.includes(slug), `sitemap.xml missing ${slug}`);
   }
