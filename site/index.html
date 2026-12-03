@@ -86,7 +86,7 @@
       </div>
       <div>
         <div class="brand-title">TabLinkPDF <span class="brand-tag">Stationery Atelier</span></div>
-        <div class="brand-sub">Merge Canva PDFs &amp; Bulk-Link GoodNotes Tabs in 60 Seconds</div>
+        <div class="brand-sub">Combine Canva PDFs &amp; Add GoodNotes Tabs</div>
       </div>
     </div>
 
@@ -109,14 +109,9 @@
   <section class="hero-strip" aria-label="Quick Start Demo">
     <div class="hero-inner">
       <div class="hero-copy">
-        <div class="hero-eyebrow">
-          <span class="eyebrow-pill">Etsy &amp; GoodNotes 6 Publishing Companion</span>
-          <span class="eyebrow-note">No Coding Required · Zero Uploads</span>
-        </div>
-        <h1>Turn Multi-Part Canva Exports into Clickable GoodNotes 6 Planners</h1>
+        <h1>Combine Canva PDFs &amp; Add Clickable GoodNotes Tabs</h1>
         <p>
-          Beat Canva's 200-page limit, split any margin into 12–24 master tabs, auto-map 31-day calendars,
-          and audit broken links — <strong>zero cloud uploads, 100% offline in your browser</strong>.
+          Canva stops at 200 pages and breaks links when you merge files. Drop your PDFs below, click once to add monthly tabs, and export a ready-to-sell iPad planner — <strong>100% offline</strong>.
         </p>
         <div id="hero-active-summary" class="hero-compact-status" aria-live="polite">
           <span class="compact-live-dot" aria-hidden="true"></span>
@@ -124,19 +119,19 @@
         </div>
         <div class="hero-cta-group">
           <button type="button" id="btn-demo-merge" class="btn btn-primary btn-lg">
-            ⚡ 1-Click Demo: Merge &amp; Link 20-Page 2027 Planner
+            ⚡ Try 20-Page Planner Demo
           </button>
           <button type="button" id="btn-demo-audit" class="btn btn-secondary btn-lg">
-            🔍 1-Click Demo: Free Broken-Link Auditor
+            🔍 Check Broken Links Demo
           </button>
           <button type="button" id="btn-toggle-hero" class="btn btn-ghost btn-sm hero-toggle-btn" aria-expanded="false">
             Overview ↓
           </button>
         </div>
         <div class="hero-trust-bar">
-          <span class="trust-item"><span class="check-icon">✓</span> GoodNotes 6 &amp; Notability Tested</span>
+          <span class="trust-item"><span class="check-icon">✓</span> GoodNotes 6 &amp; Notability</span>
           <span class="trust-sep" aria-hidden="true">·</span>
-          <span class="trust-item"><span class="check-icon">✓</span> Instant iPad Tap Targets (&ge;36pt)</span>
+          <span class="trust-item"><span class="check-icon">✓</span> iPad Touch-Safe (&ge;36pt)</span>
           <span class="trust-sep" aria-hidden="true">·</span>
           <span class="trust-item"><span class="check-icon">✓</span> Free 15-Page Sample Export</span>
         </div>
@@ -148,34 +143,33 @@
   </section>
 
   <main class="studio-grid" role="main">
-    <!-- LEFT COLUMN: Multi-PDF Merger + 1-Click Bulk Hyperlinks -->
-    <aside class="panel panel-left" aria-label="PDF Files and Bulk Link Tools">
-      <section class="card">
+    <!-- LEFT COLUMN: Step 1 (Add PDFs) + Step 2 (1-Click Tabs) + Collapsed Advanced Drawer -->
+    <aside class="panel panel-left" aria-label="Step 1 and Step 2: Add PDFs and Tabs">
+      <section class="card step-card">
         <div class="card-head">
-          <h2>1. Canva PDF Merger</h2>
+          <h2>1. Add Canva PDFs</h2>
           <span id="badge-page-count" class="pill">0 pages</span>
         </div>
-        <p class="hint">Upload 1 or multiple Canva PDFs (e.g., Part 1 + Part 2 to bypass Canva's 200-page cap).</p>
+        <p class="hint">Drop 1 or more PDFs in order to bypass Canva's 200-page limit.</p>
 
         <label class="dropzone" id="pdf-dropzone" for="pdf-file-input">
           <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" multiple>
-          <span class="dropzone-title">+ Add PDF Files (Local Only)</span>
-          <span class="dropzone-sub">Drag &amp; drop or click to append PDFs in order</span>
+          <span class="dropzone-title">+ Drop or Browse Canva PDFs</span>
+          <span class="dropzone-sub">100% private · stays on your device</span>
         </label>
 
         <ul id="file-list" class="file-list" aria-label="Loaded PDF files">
-          <li class="empty-state">No PDFs loaded yet. Click a 1-Click Demo button above or add your Canva PDFs.</li>
+          <li class="empty-state">No PDFs added yet.</li>
         </ul>
       </section>
 
-      <section class="card">
+      <section class="card step-card">
         <div class="card-head">
-          <h2>2. 1-Click Bulk Hyperlinks</h2>
+          <h2>2. Add Monthly Tabs (1 Click)</h2>
           <span id="badge-hotspot-count" class="pill pill-accent">0 rules</span>
         </div>
 
         <div class="tool-block">
-          <div class="tool-block-title">Master Sidebar Tabs</div>
           <div class="inline-controls">
             <label class="field-sm">
               <span>Tabs</span>
@@ -196,68 +190,76 @@
             </label>
           </div>
           <button type="button" id="btn-gen-tabs" class="btn btn-primary btn-block">
-            Split Sidebar into Tabs (All Pages)
+            Add Monthly Tabs to All Pages
           </button>
-        </div>
-
-        <div class="tool-block">
-          <div class="tool-block-title">Calendar Grid Auto-Mapper (Days 1–31)</div>
-          <div class="inline-controls three-col">
-            <label class="field-sm">
-              <span>Cal Page</span>
-              <input id="cfg-cal-page" type="number" min="1" value="2">
-            </label>
-            <label class="field-sm">
-              <span>1st Day</span>
-              <select id="cfg-cal-offset">
-                <option value="0">Mon</option>
-                <option value="1">Tue</option>
-                <option value="2">Wed</option>
-                <option value="3">Thu</option>
-                <option value="4" selected>Fri</option>
-                <option value="5">Sat</option>
-                <option value="6">Sun</option>
-              </select>
-            </label>
-            <label class="field-sm">
-              <span>Day 1 → P.</span>
-              <input id="cfg-cal-target" type="number" min="1" value="3">
-            </label>
-          </div>
-          <button type="button" id="btn-gen-calendar" class="btn btn-secondary btn-block">
-            Auto-Map Days 1–31 Grid
-          </button>
-        </div>
-
-        <div class="tool-block">
-          <button type="button" id="btn-gen-back" class="btn btn-secondary btn-block">
-            Add "Home" Button to Every Page
-          </button>
-          <div class="inline-buttons">
-            <button type="button" id="btn-draw-mode" class="btn btn-outline btn-sm" aria-pressed="false">
-              Draw Custom Box
-            </button>
-            <button type="button" id="btn-clear-hotspots" class="btn btn-ghost btn-sm">
-              Clear All
-            </button>
-          </div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <h2>3. Reusable Colorway Templates</h2>
-          <span class="pill pill-honey">Shop Pro</span>
+      <details id="advanced-tools-drawer" class="advanced-drawer">
+        <summary>
+          <span class="summary-label">Advanced Options (Calendar Grid, Custom Links &amp; Presets)</span>
+        </summary>
+        <div class="drawer-body">
+          <div class="tool-block">
+            <div class="tool-block-title">Calendar Grid Auto-Mapper (Days 1–31)</div>
+            <div class="inline-controls three-col">
+              <label class="field-sm">
+                <span>Cal Page</span>
+                <input id="cfg-cal-page" type="number" min="1" value="2">
+              </label>
+              <label class="field-sm">
+                <span>1st Day</span>
+                <select id="cfg-cal-offset">
+                  <option value="0">Mon</option>
+                  <option value="1">Tue</option>
+                  <option value="2">Wed</option>
+                  <option value="3">Thu</option>
+                  <option value="4" selected>Fri</option>
+                  <option value="5">Sat</option>
+                  <option value="6">Sun</option>
+                </select>
+              </label>
+              <label class="field-sm">
+                <span>Day 1 → P.</span>
+                <input id="cfg-cal-target" type="number" min="1" value="3">
+              </label>
+            </div>
+            <button type="button" id="btn-gen-calendar" class="btn btn-secondary btn-block">
+              Auto-Map Days 1–31 Grid
+            </button>
+          </div>
+
+          <div class="tool-block">
+            <div class="tool-block-title">Custom Links &amp; Home Button</div>
+            <button type="button" id="btn-gen-back" class="btn btn-secondary btn-block">
+              Add "Home" Button to Every Page
+            </button>
+            <div class="inline-buttons">
+              <button type="button" id="btn-draw-mode" class="btn btn-outline btn-sm" aria-pressed="false">
+                Draw Custom Box
+              </button>
+              <button type="button" id="btn-clear-hotspots" class="btn btn-ghost btn-sm">
+                Clear All
+              </button>
+            </div>
+          </div>
+
+          <div class="tool-block">
+            <div class="tool-block-head">
+              <span class="tool-block-title">Colorway JSON Presets</span>
+              <span class="pill pill-honey">Shop Pro</span>
+            </div>
+            <p class="hint hint-tight">Reuse your exact tab &amp; calendar layout across multiple Etsy colorways.</p>
+            <div class="inline-buttons">
+              <button type="button" id="btn-export-preset" class="btn btn-outline btn-sm">Save Tab Layout</button>
+              <label class="btn btn-outline btn-sm file-btn">
+                Load Tab Layout
+                <input id="preset-file-input" type="file" accept="application/json,.json">
+              </label>
+            </div>
+          </div>
         </div>
-        <p class="hint">Reuse your exact tab &amp; calendar link layout across 5+ Etsy planner colorways in 1 click.</p>
-        <div class="inline-buttons">
-          <button type="button" id="btn-export-preset" class="btn btn-outline btn-sm">Save Tab Layout</button>
-          <label class="btn btn-outline btn-sm file-btn">
-            Load Tab Layout
-            <input id="preset-file-input" type="file" accept="application/json,.json">
-          </label>
-        </div>
-      </section>
+      </details>
     </aside>
 
     <!-- CENTER STAGE: Interactive Canvas / Live iPad Simulator / Broken-Link Auditor -->
@@ -316,8 +318,8 @@
             <div class="ipad-topbar">
               <div class="ipad-bezel-left">
                 <span class="ipad-camera-dot" aria-hidden="true"></span>
-                <span class="ipad-title-text">GoodNotes 6 · iPad Studio</span>
-                <span id="ipad-page-meta" class="ipad-meta">No PDF loaded</span>
+                <span class="ipad-title-text">GoodNotes 6 · iPad Preview</span>
+                <span id="ipad-page-meta" class="ipad-meta">Ready for PDF</span>
               </div>
               <div class="ipad-bezel-right">
                 <button type="button" id="btn-heatmap-toggle" class="ipad-chip is-on" aria-pressed="true" title="Highlight clickable tabs &amp; tap zones on canvas">
@@ -331,22 +333,20 @@
               <div id="canvas-empty-overlay" class="canvas-empty-overlay">
                 <div class="empty-hero">
                   <div class="empty-icon" aria-hidden="true">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                       <polyline points="14 2 14 8 20 8"/>
                       <line x1="16" y1="13" x2="8" y2="13"/>
                       <line x1="16" y1="17" x2="8" y2="17"/>
-                      <polyline points="10 9 9 9 8 9"/>
                     </svg>
                   </div>
-                  <h3>Load a Planner or Try the 1-Click Demo</h3>
-                  <p>Merge multiple Canva PDFs, generate 3,000+ GoodNotes links, and click through every tab right here.</p>
+                  <h3>Drop your Canva PDFs or try a 20-page sample planner</h3>
                   <div class="empty-actions">
-                    <button type="button" id="btn-empty-demo-merge" class="btn btn-primary">
-                      Load 20-Page 2027 Planner Demo
+                    <button type="button" id="btn-empty-demo-merge" class="btn btn-primary btn-lg">
+                      Try 20-Page Sample Planner
                     </button>
-                    <button type="button" id="btn-empty-demo-audit" class="btn btn-secondary">
-                      Load Broken-Link Audit Demo
+                    <button type="button" id="btn-empty-demo-audit" class="btn-link-quiet">
+                      Or run a free Broken-Link Audit →
                     </button>
                   </div>
                 </div>
@@ -401,118 +401,124 @@
         </div>
 
         <div id="audit-issues-list" class="audit-issues-list">
-          <p class="empty-state">Load a PDF or click "1-Click Demo: Free Broken-Link Auditor" to inspect link integrity.</p>
+          <p class="empty-state">Load a PDF or click "Check Broken Links Demo" to inspect link integrity.</p>
         </div>
       </div>
     </section>
 
-    <!-- RIGHT COLUMN: Selected Tab Inspector + Export Studio -->
-    <aside class="panel panel-right" aria-label="Tab Inspector and PDF Export">
-      <section class="card">
+    <!-- RIGHT COLUMN: Step 3 (Export First!) + Collapsed Tab Inspector + Compact Pricing -->
+    <aside class="panel panel-right" aria-label="Step 3: Export PDF and Tab Inspector">
+      <section class="card step-card export-card">
         <div class="card-head">
-          <h2>Tab &amp; Link Inspector</h2>
-          <span id="inspector-target-pill" class="pill">None selected</span>
-        </div>
-
-        <div id="inspector-empty" class="empty-state">
-          Click any tab or link on the canvas to inspect, drag-reposition, or corner-resize its tap zone — or enable <strong>Draw Custom Box</strong> to sketch a new link.
-        </div>
-
-        <form id="inspector-form" class="inspector-form hidden">
-          <label class="field">
-            <span>Label (also used for PDF Bookmarks)</span>
-            <input type="text" id="inp-label" required maxlength="60">
-          </label>
-
-          <div class="inline-controls">
-            <label class="field">
-              <span>Target Page</span>
-              <input type="number" id="inp-target" min="1" value="1" required>
-            </label>
-            <label class="field">
-              <span>Apply Scope</span>
-              <select id="inp-scope">
-                <option value="all">All Pages (Master)</option>
-                <option value="single">This Page Only</option>
-                <option value="range">Pages 2 to End</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="pt-readout" id="inp-pt-readout">
-            Size: 60 × 44 pt · <strong class="ok-text">GoodNotes Touch OK (&ge;36pt)</strong>
-          </div>
-
-          <button type="button" id="btn-apply-all-pages" class="btn btn-secondary btn-sm btn-block">
-            ✦ Apply Selected Tab to All Pages
-          </button>
-
-          <div class="inline-buttons">
-            <button type="button" id="btn-jump-target" class="btn btn-outline btn-sm">Preview Target</button>
-            <button type="button" id="btn-delete-hotspot" class="btn btn-danger-outline btn-sm">Delete</button>
-          </div>
-        </form>
-      </section>
-
-      <section class="card export-card">
-        <div class="card-head">
-          <h2>Export GoodNotes 6 PDF</h2>
+          <h2>3. Export GoodNotes PDF</h2>
           <span id="export-tier-pill" class="pill pill-accent">Free Tier</span>
         </div>
 
         <dl class="export-stats">
-          <div><dt>Merged Pages</dt><dd id="stat-pages">0</dd></div>
-          <div><dt>Master Tabs</dt><dd id="stat-tabs">0</dd></div>
-          <div><dt>Total Links to Write</dt><dd id="stat-total-links">0</dd></div>
-          <div><dt>Link Standard</dt><dd class="link-std-val">GoodNotes 6 Instant Tap</dd></div>
+          <div><dt>Pages</dt><dd id="stat-pages">0</dd></div>
+          <div><dt>Tabs</dt><dd id="stat-tabs">0</dd></div>
+          <div><dt>Links</dt><dd id="stat-total-links">0</dd></div>
         </dl>
 
         <div id="safety-meter-wrap" class="safety-meter" aria-label="GoodNotes Tap-Target Safety Meter">
           <div class="safety-meter-head">
-            <span class="safety-meter-title">iPad Tap-Target Safety (&ge;36pt)</span>
+            <span class="safety-meter-title">iPad Tap Safety (&ge;36pt)</span>
             <span id="safety-meter-pct" class="safety-meter-pct">—</span>
           </div>
           <div class="safety-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="safety-meter-bar">
             <div id="safety-meter-fill" class="safety-meter-fill" style="width: 0%"></div>
           </div>
-          <div id="safety-meter-detail" class="safety-meter-detail">Load a planner to audit Apple Pencil &amp; finger tap zones.</div>
-        </div>
-
-        <div class="export-options">
-          <label class="checkbox-inline">
-            <input type="checkbox" id="opt-strip-links" checked>
-            <span>Strip overlapping Canva links</span>
-          </label>
-          <label class="checkbox-inline">
-            <input type="checkbox" id="opt-outlines" checked>
-            <span>Include PDF Outlines (Bookmarks)</span>
-          </label>
-          <div class="norm-note">
-            Universal Page Alignment: <strong>Always On</strong>
-          </div>
+          <div id="safety-meter-detail" class="safety-meter-detail">Load a planner to check Apple Pencil &amp; finger tap zones.</div>
         </div>
 
         <div class="export-buttons">
-          <button type="button" id="btn-export-free-test" class="btn btn-secondary btn-block">
-            Download Free 15-Page iPad Test PDF (4 Tabs)
-          </button>
           <button type="button" id="btn-export-full" class="btn btn-primary btn-block btn-lg">
-            Export Full Hyperlinked PDF
+            Export GoodNotes PDF
+          </button>
+          <button type="button" id="btn-export-free-test" class="btn btn-secondary btn-block">
+            Download Free 15-Page Test (4 Tabs)
           </button>
         </div>
 
         <p id="export-feedback" class="export-feedback" role="status" aria-live="polite"></p>
+
+        <details id="export-options-drawer" class="advanced-drawer advanced-drawer-inline">
+          <summary>
+            <span class="summary-label">Export Settings (Bookmarks &amp; Links)</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="export-options">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="opt-strip-links" checked>
+                <span>Strip overlapping Canva links</span>
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="opt-outlines" checked>
+                <span>Include PDF Outlines (Bookmarks)</span>
+              </label>
+              <div class="norm-note">
+                Universal Page Alignment: <strong>Always On</strong>
+              </div>
+            </div>
+          </div>
+        </details>
       </section>
 
+      <details id="inspector-drawer" class="advanced-drawer">
+        <summary class="inspector-summary">
+          <span class="summary-stack">
+            <span class="summary-label">Selected Tab Inspector</span>
+            <span id="inspector-target-pill" class="summary-meta">Click a tab to edit</span>
+          </span>
+        </summary>
+        <div class="drawer-body">
+          <div id="inspector-empty" class="empty-state">
+            Click any tab on the canvas to rename it, change its target page, or drag/resize its tap area.
+          </div>
+
+          <form id="inspector-form" class="inspector-form hidden">
+            <label class="field">
+              <span>Label (also used for PDF Bookmarks)</span>
+              <input type="text" id="inp-label" required maxlength="60">
+            </label>
+
+            <div class="inline-controls">
+              <label class="field">
+                <span>Target Page</span>
+                <input type="number" id="inp-target" min="1" value="1" required>
+              </label>
+              <label class="field">
+                <span>Apply Scope</span>
+                <select id="inp-scope">
+                  <option value="all">All Pages (Master)</option>
+                  <option value="single">This Page Only</option>
+                  <option value="range">Pages 2 to End</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="pt-readout" id="inp-pt-readout">
+              Size: 60 × 44 pt · <strong class="ok-text">GoodNotes Touch OK (&ge;36pt)</strong>
+            </div>
+
+            <button type="button" id="btn-apply-all-pages" class="btn btn-secondary btn-sm btn-block">
+              ✦ Apply Selected Tab to All Pages
+            </button>
+
+            <div class="inline-buttons">
+              <button type="button" id="btn-jump-target" class="btn btn-outline btn-sm">Preview Target</button>
+              <button type="button" id="btn-delete-hotspot" class="btn btn-danger-outline btn-sm">Delete</button>
+            </div>
+          </form>
+        </div>
+      </details>
+
       <section class="card mini-pricing">
-        <h3>Simple Etsy Creator Pricing</h3>
-        <ul>
-          <li><strong>Free Forever:</strong> Unlimited Broken-Link Auditor, Live iPad Simulator &amp; 15-Page / 4-Tab Test Export</li>
-          <li><strong>$15 Single-Planner Pass:</strong> 14 days unlimited full exports for 1 planner (400+ pages, unlimited tabs)</li>
-          <li><strong>$19/mo Shop Pro:</strong> Unlimited planners + reusable tab layouts for all colorways</li>
-        </ul>
+        <p class="mini-pricing-copy">
+          <strong>Free</strong> up to 15 pages · Full planner <strong>$15</strong> one-time or <strong>$19/mo</strong> Shop Pro
+        </p>
         <button type="button" id="btn-open-pricing" class="btn btn-outline btn-block btn-sm">
-          Enter License Key / Upgrade
+          Pricing &amp; License Key
         </button>
       </section>
     </aside>

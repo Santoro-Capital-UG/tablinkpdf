@@ -141,6 +141,7 @@ const el = {
   btnRunAudit: document.getElementById("btn-run-audit"),
   auditIssuesList: document.getElementById("audit-issues-list"),
 
+  inspectorDrawer: document.getElementById("inspector-drawer"),
   inspectorTargetPill: document.getElementById("inspector-target-pill"),
   inspectorEmpty: document.getElementById("inspector-empty"),
   inspectorForm: document.getElementById("inspector-form"),
@@ -587,7 +588,7 @@ function renderCanvas() {
   el.canvasEmptyOverlay.classList.toggle("hidden", hasPages);
   if (!hasPages) {
     ctx.clearRect(0, 0, el.canvas.width, el.canvas.height);
-    el.ipadPageMeta.textContent = "No PDF loaded";
+    el.ipadPageMeta.textContent = "Ready for PDF";
     return;
   }
 
@@ -1111,6 +1112,7 @@ el.canvas.addEventListener("pointerdown", (evt) => {
       };
       el.canvas.setPointerCapture(evt.pointerId);
       el.canvasTooltip.classList.add("hidden");
+      if (el.inspectorDrawer) el.inspectorDrawer.open = true;
       refreshInspector();
       renderCanvas();
     }
@@ -1172,6 +1174,7 @@ el.canvas.addEventListener("pointerup", (evt) => {
       state.selectedHotspotId = id;
       state.drawMode = false;
       el.btnDrawMode.setAttribute("aria-pressed", "false");
+      if (el.inspectorDrawer) el.inspectorDrawer.open = true;
       refreshAllViews();
       showToast(`Created custom tap area on Page ${state.currentPage} → Page ${nextTarget}`);
     } else {
@@ -1196,8 +1199,7 @@ el.canvas.addEventListener("pointerup", (evt) => {
 function refreshFileList() {
   el.badgePageCount.textContent = `${state.mergedPages.length} page${state.mergedPages.length === 1 ? "" : "s"}`;
   if (!state.sources.length) {
-    el.fileList.innerHTML =
-      '<li class="empty-state">No PDFs loaded yet. Click a 1-Click Demo button above or add your Canva PDFs.</li>';
+    el.fileList.innerHTML = '<li class="empty-state">No PDFs added yet.</li>';
     return;
   }
 
@@ -1284,15 +1286,20 @@ function refreshPageSelect() {
 function refreshInspector() {
   const hs = state.hotspots.find((h) => h.id === state.selectedHotspotId);
   if (!hs || !state.mergedPages.length) {
-    el.inspectorTargetPill.textContent = "None selected";
+    el.inspectorTargetPill.textContent = "Click a tab to edit";
+    el.inspectorTargetPill.classList.remove("is-selected");
     el.inspectorEmpty.classList.remove("hidden");
     el.inspectorForm.classList.add("hidden");
+    if (!state.mergedPages.length && el.inspectorDrawer) {
+      el.inspectorDrawer.open = false;
+    }
     return;
   }
 
   el.inspectorEmpty.classList.add("hidden");
   el.inspectorForm.classList.remove("hidden");
   el.inspectorTargetPill.textContent = `${hs.label} → P.${hs.targetPage}`;
+  el.inspectorTargetPill.classList.add("is-selected");
   el.inpLabel.value = hs.label;
   el.inpTarget.max = String(state.mergedPages.length);
   el.inpTarget.value = String(hs.targetPage);
