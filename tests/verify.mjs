@@ -97,14 +97,14 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
     );
     assert.match(content, /<meta name="color-scheme" content="light dark">/, `Missing color-scheme meta tag in ${fname}`);
     assert.ok(
-      content.includes('property="og:image" content="https://santoro-capital-ug.github.io/tablinkpdf/assets/og-card.png"'),
+      content.includes('property="og:image" content="https://tablinkpdf.com/assets/og-card.png"'),
       `Missing og:image in ${fname}`
     );
     assert.ok(content.includes('property="og:image:width" content="1280"'), `Missing og:image:width in ${fname}`);
     assert.ok(content.includes('property="og:image:height" content="720"'), `Missing og:image:height in ${fname}`);
     assert.ok(content.includes('name="twitter:card" content="summary_large_image"'), `Missing twitter:card in ${fname}`);
     assert.ok(
-      content.includes('name="twitter:image" content="https://santoro-capital-ug.github.io/tablinkpdf/assets/og-card.png"'),
+      content.includes('name="twitter:image" content="https://tablinkpdf.com/assets/og-card.png"'),
       `Missing twitter:image in ${fname}`
     );
     const ldBlocks = [...content.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
@@ -115,7 +115,7 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
   }
 
   for (const slug of [
-    "https://santoro-capital-ug.github.io/tablinkpdf/",
+    "https://tablinkpdf.com/",
     "canva-200-page-limit-goodnotes-hyperlinks.html",
     "goodnotes-broken-link-checker-free.html",
     "goodnotes-hyperlinks-not-working-fix.html",
