@@ -78,6 +78,9 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
   const howToFreeHtml = fs.readFileSync(path.join(SITE_DIR, "how-to-hyperlink-pdf-for-goodnotes-6-free.html"), "utf8");
   const canvaFixHtml = fs.readFileSync(path.join(SITE_DIR, "canva-planner-links-not-working-goodnotes.html"), "utf8");
   const tabSizeHtml = fs.readFileSync(path.join(SITE_DIR, "ipad-digital-planner-tab-size-guide-goodnotes.html"), "utf8");
+  const pageSizeCalcHtml = fs.readFileSync(path.join(SITE_DIR, "goodnotes-page-size-calculator.html"), "utf8");
+  const cal2027CalcHtml = fs.readFileSync(path.join(SITE_DIR, "2027-calendar-dates-generator.html"), "utf8");
+  const etsyQaHtml = fs.readFileSync(path.join(SITE_DIR, "etsy-digital-planner-launch-checklist.html"), "utf8");
   const llmsTxt = fs.readFileSync(path.join(SITE_DIR, "llms.txt"), "utf8");
   const sitemapXml = fs.readFileSync(path.join(SITE_DIR, "sitemap.xml"), "utf8");
 
@@ -86,6 +89,9 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
 
   const htmlPages = {
     "index.html": html,
+    "goodnotes-page-size-calculator.html": pageSizeCalcHtml,
+    "2027-calendar-dates-generator.html": cal2027CalcHtml,
+    "etsy-digital-planner-launch-checklist.html": etsyQaHtml,
     "2027-goodnotes-digital-planner-hyperlink-template.html": template2027Html,
     "how-to-hyperlink-pdf-for-goodnotes-6-free.html": howToFreeHtml,
     "canva-planner-links-not-working-goodnotes.html": canvaFixHtml,
@@ -124,6 +130,9 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
 
   for (const slug of [
     "https://tablinkpdf.com/",
+    "goodnotes-page-size-calculator.html",
+    "2027-calendar-dates-generator.html",
+    "etsy-digital-planner-launch-checklist.html",
     "2027-goodnotes-digital-planner-hyperlink-template.html",
     "how-to-hyperlink-pdf-for-goodnotes-6-free.html",
     "canva-planner-links-not-working-goodnotes.html",
