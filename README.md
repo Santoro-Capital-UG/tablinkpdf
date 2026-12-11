@@ -1,12 +1,25 @@
 # TabLinkPDF — Zero-Upload GoodNotes 6 & Canva Bulk Hyperlink Studio
 
-> **Live Application**: [https://santoro-capital-ug.github.io/tablinkpdf/](https://santoro-capital-ug.github.io/tablinkpdf/)
+> **Live Application**: [https://tablinkpdf.com/](https://tablinkpdf.com/)
 
 [![Deploy TabLinkPDF to GitHub Pages](https://github.com/Santoro-Capital-UG/tablinkpdf/actions/workflows/pages.yml/badge.svg)](https://github.com/Santoro-Capital-UG/tablinkpdf/actions/workflows/pages.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Zero-Upload Privacy](https://img.shields.io/badge/Privacy-100%25%20Local%20(Zero--Upload)-green.svg)](site/index.html)
 
 TabLinkPDF is a 100% client-side web application designed for Etsy digital planner sellers, journal creators, coaches, and digital stationery designers. It allows you to merge multi-part Canva PDF exports (>200 pages) and bulk-inject thousands of clickable GoodNotes 6, Notability, and ZoomNotes navigation tabs and calendar links in seconds — entirely in your browser with zero server uploads.
+
+---
+
+
+### Live App & Free 2027 Digital Planner Mini-Tools (Zero Login, Zero Uploads)
+
+* **Live Studio (No Download, Runs in Browser):** https://tablinkpdf.com/
+* **1-Click Interactive 20-Page 2027 Planner Demo:** https://tablinkpdf.com/?demo=1
+* **Free GoodNotes Broken-Link Checker & 36pt Touch Auditor:** https://tablinkpdf.com/goodnotes-broken-link-checker-free
+* **GoodNotes 6 & Canva Page / Safe Tab Size Calculator:** https://tablinkpdf.com/goodnotes-page-size-calculator
+* **2027 Calendar Page-Count & Canva 200-Page Split Calculator:** https://tablinkpdf.com/2027-calendar-dates-generator
+* **2027 Etsy Digital Planner Launch QA Checklist:** https://tablinkpdf.com/etsy-digital-planner-launch-checklist
+* **Pricing & Pass Overview:** https://tablinkpdf.com/pricing.md
 
 ---
 
