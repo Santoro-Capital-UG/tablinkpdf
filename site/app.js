@@ -33,6 +33,8 @@ export const GUMROAD_PRO_URL = "https://santorocapital.gumroad.com/l/tablinkpdf-
 // ============================================================================
 
 const state = {
+  demo: null,
+  reading: false,
   sources: [], // [{ id, name, bytes, parsed }]
   mergedPages: [], // flattened parsed pages across sources with globalPageNumber & sourceName
   currentPage: 1, // 1-based
@@ -97,6 +99,8 @@ const el = {
   cfgCalPage: document.getElementById("cfg-cal-page"),
   cfgCalOffset: document.getElementById("cfg-cal-offset"),
   cfgCalTarget: document.getElementById("cfg-cal-target"),
+  cfgCalDays: document.getElementById("cfg-cal-days"),
+  cfgCalRows: document.getElementById("cfg-cal-rows"),
   btnGenCalendar: document.getElementById("btn-gen-calendar"),
 
   btnGenBack: document.getElementById("btn-gen-back"),
@@ -171,7 +175,6 @@ const el = {
   proDialog: document.getElementById("pro-dialog"),
   btnCloseDialog: document.getElementById("btn-close-dialog"),
   dialogLimitBanner: document.getElementById("dialog-limit-banner"),
-  checkoutStatusNote: document.getElementById("checkout-status-note"),
   licenseForm: document.getElementById("license-form"),
   inputLicenseKey: document.getElementById("input-license-key"),
   licenseFeedback: document.getElementById("license-feedback"),
@@ -315,6 +318,11 @@ function drawRoundedRectPath(c, x, y, w, h, r) {
 function syncStudioActiveChrome() {
   const hasDoc = state.mergedPages.length > 0;
   document.body.classList.toggle("studio-active", hasDoc);
+  document.body.classList.toggle("has-demo", Boolean(hasDoc && state.demo));
+  el.btnGenTabs.disabled = !hasDoc;
+  el.btnExportFull.disabled = !hasDoc;
+  el.btnExportFreeTest.disabled = !hasDoc;
+  document.getElementById("example-note").hidden = !(hasDoc && state.demo);
   if (!hasDoc) {
     document.body.classList.remove("hero-expanded");
   }
@@ -333,19 +341,23 @@ function syncStudioActiveChrome() {
         ? `${brokenCount} broken link(s) detected`
         : smallCount > 0
         ? `${smallCount} tiny target(s) <36pt`
-        : `100% ≥36pt Touch Safe`;
+        : `all targets ≥36 pt`;
     el.heroActiveSummaryText.textContent =
-      `Active Planner · ${totalPages} Pages Merged · ${totalLinks} GoodNotes Links · ${statusBadge}`;
+      (state.demo ? "Example" : "Your planner") + " · " + totalPages + " pages · " +
+      (state.lastAudit?.totalLinks || totalLinks ? (state.lastAudit?.totalLinks || totalLinks) + " links · " + statusBadge : "No links detected");
   }
 }
 
 function rebuildMergedPages() {
   const merged = [];
   for (const src of state.sources) {
+    const sourceOffset = merged.length;
     for (const page of src.parsed.pages) {
       merged.push({
         ...page,
         globalPageNumber: merged.length + 1,
+        existingLinks: page.existingLinks.map(link => Number.isInteger(link.targetPageIndex)
+          ? {...link, targetPageIndex: link.targetPageIndex + sourceOffset} : link),
         sourceName: src.name,
         _previewCache: null,
       });
@@ -359,41 +371,88 @@ function rebuildMergedPages() {
     state.currentPage = 1;
   }
 
-  for (const hs of state.hotspots) {
-    if (hs.targetPage > merged.length && merged.length > 0) {
-      hs.targetPage = merged.length;
-    }
+  // Retain original destinations for the auditor after a partial removal.
+  // Never point every missing date or tab at the last remaining page.
+  if (!merged.length) {
+    resetProject(null);
+    if (location.protocol.startsWith("http")) history.replaceState(null, "", location.pathname);
+    setMode("editor");
   }
+  state.simHistory = state.simHistory.filter(page => page >= 1 && page <= merged.length);
+  el.btnSimBack.disabled = !state.simHistory.length;
 
   refreshAllViews();
 }
 
-function appendPdfBytes(name, bytes) {
+function resetProject(demo) {
+  state.demo = demo;
+  el.optStripLinks.checked = false;
+  el.auditIncludeExisting.checked = true;
+  state.sources = [];
+  state.mergedPages = [];
+  state.currentPage = 1;
+  state.hotspots = [];
+  state.selectedHotspotId = null;
+  state.hoveredHotspotId = null;
+  state.simHistory = [];
+  state.simClicks = 0;
+  el.simBreadcrumb.textContent = "Choose a link to test its destination";
+  el.simClickCounter.textContent = "0 taps tested";
+  state.lastAudit = null;
+  state.drawMode = false;
+  state.pointer.active = false;
+  state.pointer.preDragSnapshot = null;
+  clearHistory();
+  el.btnSimBack.disabled = true;
+  el.exportFeedback.textContent = "";
+  el.auditIssuesList.replaceChildren();
+  el.cfgCalDays.value = demo === "merge" ? "3" : "31";
+  el.cfgCalRows.value = "5";
+}
+
+let sourceSequence = 0;
+function readPdfSource(name, bytes) {
   const parsed = parsePdf(bytes, name);
-  state.sources.push({
-    id: `src-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    name,
-    bytes,
-    parsed,
-  });
+  if (!parsed.pages.length) throw new Error("This PDF has no readable pages.");
+  return { id: "pdf-" + (++sourceSequence), name, bytes, parsed };
+}
+
+function appendPdfBytes(name, bytes) {
+  state.sources.push(readPdfSource(name, bytes));
 }
 
 async function handleUploadedFiles(fileList) {
   const files = Array.from(fileList || []);
-  if (!files.length) return;
-  let added = 0;
-  for (const file of files) {
-    try {
-      const buf = await file.arrayBuffer();
-      appendPdfBytes(file.name, new Uint8Array(buf));
-      added++;
-    } catch (err) {
-      showToast(`Failed to parse "${file.name}": ${err.message}`, 5000);
+  if (!files.length || state.reading) return;
+  state.reading = true;
+  const incoming = [];
+  let failed = 0;
+  try {
+    for (const file of files) {
+      try {
+        incoming.push(readPdfSource(file.name, new Uint8Array(await file.arrayBuffer())));
+      } catch {
+        failed++;
+      }
     }
-  }
-  if (added > 0) {
+    if (!incoming.length) {
+      showToast("No readable PDF found. Try an unprotected PDF export. Your current pages are unchanged.", 5500);
+      return;
+    }
+    const previousDemo = state.demo;
+    if (previousDemo) {
+      resetProject(null);
+      if (location.protocol.startsWith("http")) history.replaceState(null, "", location.pathname);
+    }
+    state.sources.push(...incoming);
     rebuildMergedPages();
-    showToast(`Loaded ${added} PDF file(s) locally — ${state.mergedPages.length} total pages ready.`);
+    if (previousDemo) setMode(previousDemo === "audit" ? "auditor" : "editor");
+    if (state.mode === "auditor") el.auditorView.scrollIntoView({block:"start"});
+    const count = state.mergedPages.length;
+    showToast((previousDemo ? "Example removed. " : "") + count + (count === 1 ? " page" : " pages") +
+      " opened on your device." + (failed ? " Unreadable PDFs skipped: " + failed : ""));
+  } finally {
+    state.reading = false;
   }
 }
 
@@ -403,15 +462,9 @@ async function handleUploadedFiles(fileList) {
 
 function load20PageMergeDemo({ autoDemo = false } = {}) {
   try {
-    state.sources = [];
-    state.hotspots = [];
-    state.selectedHotspotId = null;
-    state.hoveredHotspotId = null;
-    state.simHistory = [];
-    state.simClicks = 0;
+    if (state.reading) return;
+    resetProject("merge");
     state.heatmapOn = true;
-    clearHistory();
-
     appendPdfBytes(SAMPLES.part1.filename, decodeSampleBytes(SAMPLES.part1));
     appendPdfBytes(SAMPLES.part2.filename, decodeSampleBytes(SAMPLES.part2));
     rebuildMergedPages();
@@ -427,7 +480,7 @@ function load20PageMergeDemo({ autoDemo = false } = {}) {
       totalPages,
       sourcePage: 2,
       startWeekdayOffset: 4,
-      daysInMonth: 31,
+      daysInMonth: 3, // Only January 1–3 have daily sheets in this sample.
       firstTargetPage: 3,
     });
     const backStamp = generateBackToIndexPreset({ totalPages, targetPage: 1 });
@@ -444,7 +497,7 @@ function load20PageMergeDemo({ autoDemo = false } = {}) {
     el.cfgCalTarget.value = "3";
 
     syncHeatmapToggleUi();
-    el.simBreadcrumb.textContent = "Page 2 · Tap any tab, day cell, or Home button";
+    el.simBreadcrumb.textContent = "Tap a month, January 1–3, or Home";
     el.simClickCounter.textContent = `${countTotalLinksToWrite()} live links ready`;
     el.btnSimBack.disabled = true;
 
@@ -464,14 +517,9 @@ function load20PageMergeDemo({ autoDemo = false } = {}) {
 
 function loadBrokenLinkAuditDemo() {
   try {
-    state.sources = [];
-    state.hotspots = [];
-    state.selectedHotspotId = null;
-    state.hoveredHotspotId = null;
-    state.simHistory = [];
-    state.simClicks = 0;
-    clearHistory();
-
+    if (state.reading) return;
+    resetProject("audit");
+    state.heatmapOn = true;
     appendPdfBytes(SAMPLES.auditBroken.filename, decodeSampleBytes(SAMPLES.auditBroken));
     el.auditIncludeExisting.checked = true;
     state.currentPage = 1;
@@ -688,7 +736,7 @@ function renderCanvas() {
   }
 
   // 3. Draw Existing PDF Links (dashed Warm Papeterie overlay)
-  if (page.existingLinks.length > 0 && (!el.optStripLinks.checked || state.hotspots.length === 0)) {
+  if (page.existingLinks.length > 0 && (!el.optStripLinks.checked)) {
     for (const link of page.existingLinks) {
       const rx = link.visualRect.x * canvasW;
       const ry = link.visualRect.y * canvasH;
@@ -882,7 +930,7 @@ function hitTestCanvas(nx, ny) {
       return { kind: "hotspot", item: hs };
     }
   }
-  if (!el.optStripLinks.checked || state.hotspots.length === 0) {
+  if (!el.optStripLinks.checked) {
     for (let i = page.existingLinks.length - 1; i >= 0; i--) {
       const l = page.existingLinks[i];
       const r = l.visualRect;
@@ -1000,7 +1048,8 @@ el.canvas.addEventListener("pointermove", (evt) => {
     } else if (hit.item.isBroken) {
       el.canvasTooltip.textContent = `BROKEN LINK: ${hit.item.brokenReason}`;
     } else {
-      el.canvasTooltip.textContent = `Existing PDF Link → Page ${(hit.item.targetPageIndex ?? 0) + 1}`;
+      el.canvasTooltip.textContent = Number.isInteger(hit.item.targetPageIndex)
+        ? `Existing PDF Link → Page ${hit.item.targetPageIndex + 1}` : "External or reader link · preview only";
     }
     el.canvasTooltip.style.left = `${Math.max(8, Math.min(el.canvasWrap.clientWidth - 235, pos.clientX + 12))}px`;
     el.canvasTooltip.style.top = `${Math.max(8, pos.clientY - 30)}px`;
@@ -1056,6 +1105,7 @@ el.canvas.addEventListener("pointerdown", (evt) => {
     if (!hit) return;
     if (hit.kind === "hotspot") {
       const target = hit.item.targetPage;
+      if (!canVisitPage(target)) return;
       const fromPage = state.currentPage;
       state.simHistory.push(fromPage);
       state.simClicks++;
@@ -1077,6 +1127,7 @@ el.canvas.addEventListener("pointerdown", (evt) => {
         showToast(`Broken Link Blocked: ${hit.item.brokenReason}`, 4000);
       } else if (typeof hit.item.targetPageIndex === "number") {
         const target = hit.item.targetPageIndex + 1;
+        if (!canVisitPage(target)) return;
         const fromPage = state.currentPage;
         state.simHistory.push(fromPage);
         state.simClicks++;
@@ -1252,6 +1303,7 @@ function refreshFileList() {
     btnDel.addEventListener("click", () => {
       state.sources.splice(idx, 1);
       rebuildMergedPages();
+      if (!state.sources.length) setMode("editor");
     });
 
     actions.append(btnUp, btnDown, btnDel);
@@ -1344,7 +1396,7 @@ function updateSafetyMeter(report) {
   const safe = Math.max(0, total - small);
   const pct = Math.round((safe / total) * 100);
 
-  el.safetyMeterPct.textContent = `${pct}% Safe`;
+  el.safetyMeterPct.textContent = `${pct}% ≥36 pt`;
   el.safetyMeterFill.style.width = `${pct}%`;
   el.safetyMeterBar?.setAttribute("aria-valuenow", String(pct));
 
@@ -1353,14 +1405,14 @@ function updateSafetyMeter(report) {
   el.safetyMeterFill.className = `safety-meter-fill ${levelClass}`.trim();
 
   if (small === 0) {
-    el.safetyMeterDetail.textContent = `${safe.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} links pass Apple's ≥36pt iPad standard.`;
+    el.safetyMeterDetail.textContent = `${safe.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} links meet our 36 pt size guideline.`;
   } else {
     el.safetyMeterDetail.textContent = `${safe}/${total} safe · ${small} target(s) below 36pt — drag a corner handle to enlarge.`;
   }
 
   if (el.ipadTouchBadge) {
     if (small === 0) {
-      el.ipadTouchBadge.textContent = `✓ ≥ 36pt Touch Safe (${safe})`;
+      el.ipadTouchBadge.textContent = `✓ ≥ 36 pt (${safe})`;
       el.ipadTouchBadge.classList.remove("is-warn");
     } else {
       el.ipadTouchBadge.textContent = `⚠ ${small} Target${small === 1 ? "" : "s"} < 36pt`;
@@ -1466,11 +1518,18 @@ function refreshAuditAndStats() {
   ) {
     appendRow(
       "is-ok",
-      "All GoodNotes 6 Integrity Checks Passed!",
-      `Audited ${report.totalLinks} link(s) across ${report.totalPages} page(s): 0 broken links, 0 tiny touch targets, 0 overlaps.`,
+      report.totalLinks ? "No issues found in the links checked" : "No links found",
+      report.totalLinks ? `Checked ${report.totalLinks} links across ${report.totalPages} pages. Test a few destinations in your reader too.`
+        : "Check that the original file includes links or add new ones in the editor.",
       null
     );
   }
+}
+
+function canVisitPage(page) {
+  if (Number.isInteger(page) && page >= 1 && page <= state.mergedPages.length) return true;
+  showToast("This destination is missing. Restore the page or edit the link first.");
+  return false;
 }
 
 function setMode(nextMode) {
@@ -1515,7 +1574,6 @@ function openProDialog(limitMessage = null) {
   } else {
     el.dialogLimitBanner.classList.add("hidden");
   }
-  el.checkoutStatusNote.classList.add("hidden");
   el.activeLicenseActions.classList.toggle("hidden", !state.license?.valid);
   if (typeof el.proDialog.showModal === "function") {
     el.proDialog.showModal();
@@ -1561,7 +1619,9 @@ function runExport({ freeTestMode = false }) {
 
     downloadBlob(res.bytes, filename, "application/pdf");
 
-    const summary = `Exported ${res.stats.pageCount} pages · ${res.stats.linkCount} GoodNotes tap links · ${res.stats.outlineCount} Bookmarks · ${formatBytes(res.stats.byteLength)} (${elapsedMs} ms)`;
+    const summary = `Exported ${res.stats.pageCount} pages · ${res.stats.linkCount} links (${res.stats.keptExistingLinks} original) · ${res.stats.outlineCount} bookmarks · ${formatBytes(res.stats.byteLength)} (${elapsedMs} ms)` +
+      (res.stats.strippedExistingLinks ? ` · Removed ${res.stats.strippedExistingLinks} original links by request.` : "") +
+      (res.stats.omittedExistingLinks ? ` · Skipped ${res.stats.omittedExistingLinks} original links to missing pages, broken targets or unsupported actions.` : "");
     el.exportFeedback.textContent = summary;
     showToast(summary, 5000);
   } catch (err) {
@@ -1583,7 +1643,8 @@ async function applyLicenseKey(keyStr, silent = false) {
     } catch {
       // ignore storage errors in private mode
     }
-    el.licenseFeedback.textContent = `Verified offline! Active license: ${res.planLabel} (${res.holder}, valid until ${res.exp}).`;
+    const expires = res.validUntil ? new Date(res.validUntil).toLocaleString() : res.exp;
+    el.licenseFeedback.textContent = res.planLabel + " is active on this device until " + expires + ".";
     el.licenseFeedback.className = "license-feedback is-ok";
     el.activeLicenseActions.classList.remove("hidden");
     el.dialogLimitBanner.classList.add("hidden");
@@ -1604,6 +1665,7 @@ async function applyLicenseKey(keyStr, silent = false) {
 // ============================================================================
 
 function bindEvents() {
+  document.getElementById("choose-empty-pdf").addEventListener("click", () => el.fileInput.click());
   // Theme toggle: Light-First Atelier Palette by default
   let savedTheme = null;
   try {
@@ -1665,31 +1727,40 @@ function bindEvents() {
   });
 
   // 1-Click Demos
-  el.btnDemoMerge.addEventListener("click", () => load20PageMergeDemo({ autoDemo: false }));
-  el.btnEmptyDemoMerge.addEventListener("click", () => load20PageMergeDemo({ autoDemo: false }));
-  el.btnDemoAudit.addEventListener("click", loadBrokenLinkAuditDemo);
-  el.btnEmptyDemoAudit.addEventListener("click", loadBrokenLinkAuditDemo);
+  for (const link of [el.btnDemoMerge, el.btnDemoAudit, el.btnEmptyDemoMerge, el.btnEmptyDemoAudit]) {
+    link.addEventListener("click", event => {
+      if (state.reading) {
+        event.preventDefault();
+        return;
+      }
+      if (state.sources.length && !state.demo) {
+        // A demo must never discard unsaved changes in this tab.
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        return;
+      }
+      link.removeAttribute("target");
+      if (navigator.onLine && location.protocol.startsWith("http")) return;
+      event.preventDefault();
+      if (link.search === "?demo=audit") loadBrokenLinkAuditDemo();
+      else load20PageMergeDemo({ autoDemo: false });
+    });
+  }
 
   // File Input & Drag-and-Drop
   el.fileInput.addEventListener("change", (e) => {
     handleUploadedFiles(e.target.files);
     e.target.value = "";
   });
-  ["dragenter", "dragover"].forEach((ev) => {
-    el.dropzone.addEventListener(ev, (e) => {
-      e.preventDefault();
-      el.dropzone.classList.add("is-dragover");
-    });
-  });
-  ["dragleave", "drop"].forEach((ev) => {
-    el.dropzone.addEventListener(ev, (e) => {
-      e.preventDefault();
-      el.dropzone.classList.remove("is-dragover");
-    });
-  });
-  el.dropzone.addEventListener("drop", (e) => {
-    handleUploadedFiles(e.dataTransfer?.files);
-  });
+  for (const zone of [el.dropzone, el.canvasEmptyOverlay]) {
+    for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
+      zone.addEventListener(type, event => {
+        event.preventDefault();
+        zone.classList.toggle("is-dragover", type === "dragenter" || type === "dragover");
+        if (type === "drop") handleUploadedFiles(event.dataTransfer?.files);
+      });
+    }
+  }
 
   // 1-Click Generators
   el.btnGenTabs.addEventListener("click", () => {
@@ -1720,7 +1791,22 @@ function bindEvents() {
     }
     const sourcePage = Math.max(1, Math.min(state.mergedPages.length, Number(el.cfgCalPage.value) || 2));
     const offset = Number(el.cfgCalOffset.value) || 0;
-    const firstTarget = Math.max(1, Math.min(state.mergedPages.length, Number(el.cfgCalTarget.value) || 3));
+    const firstTarget = Number(el.cfgCalTarget.value);
+    const days = Number(el.cfgCalDays.value);
+    const rows = Number(el.cfgCalRows.value);
+    if (!Number.isInteger(firstTarget) || firstTarget < 1 || !Number.isInteger(days) || days < 1 || days > 31 ||
+        !Number.isInteger(Number(el.cfgCalPage.value)) || Number(el.cfgCalPage.value) !== sourcePage) {
+      showToast("Enter an existing calendar page, a first daily page and 1 to 31 days.");
+      return;
+    }
+    if (days + offset > rows * 7) {
+      showToast("These dates need another row. Choose a six-row calendar or fewer days.");
+      return;
+    }
+    if (firstTarget + days - 1 > state.mergedPages.length) {
+      showToast("This range needs page " + (firstTarget + days - 1) + ". Add pages or reduce the number of days.");
+      return;
+    }
     pushUndoSnapshot(`Auto-Map Calendar Page ${sourcePage}`);
     state.hotspots = state.hotspots.filter(
       (h) => !(h.group === "calendar-day" && h.sourcePage === sourcePage)
@@ -1729,7 +1815,7 @@ function bindEvents() {
       totalPages: state.mergedPages.length,
       sourcePage,
       startWeekdayOffset: offset,
-      daysInMonth: 31,
+      daysInMonth: days, rows,
       firstTargetPage: firstTarget,
     });
     state.hotspots.push(...grid);
@@ -1909,6 +1995,7 @@ function bindEvents() {
   el.btnJumpTarget.addEventListener("click", () => {
     const hs = state.hotspots.find((h) => h.id === state.selectedHotspotId);
     if (hs) {
+      if (!canVisitPage(hs.targetPage)) return;
       state.currentPage = hs.targetPage;
       refreshPageSelect();
       refreshInspector();
@@ -1941,19 +2028,10 @@ function bindEvents() {
     }
   });
 
-  el.checkoutButtons.forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const isPro = btn.dataset.plan === "shop_pro";
-      const plan = isPro ? "Shop Pro ($19/mo)" : "Single-Planner Pass ($15 / 14 days)";
-      const targetUrl = isPro ? GUMROAD_PRO_URL : GUMROAD_PASS_URL;
-      el.checkoutStatusNote.innerHTML =
-        `<strong>${plan} Gumroad Checkout:</strong> <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">Click here to complete purchase on Gumroad</a>.<br>After checkout, convert your Gumroad key via the 2-step activation link below into an offline signed key, then paste it to unlock!`;
-      el.checkoutStatusNote.classList.remove("hidden");
-      try {
-        window.open(targetUrl, "_blank", "noopener,noreferrer");
-      } catch (_) {}
-    });
-  });
+  for (const button of el.checkoutButtons) {
+    const direct = button.dataset.plan === "shop_pro" ? GUMROAD_PRO_URL : GUMROAD_PASS_URL;
+    button.href = location.hostname === "tablinkpdf.com" ? new URL(direct).pathname.replace("/l/", "/go/") : direct;
+  }
 
   el.licenseForm.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1997,6 +2075,8 @@ async function init() {
     const hash = window.location.hash.toLowerCase();
     if (hash === "#auditor" || hash === "#audit") {
       setMode("auditor");
+      document.getElementById("add-files-title").textContent = "Check your PDF links";
+      document.getElementById("add-files-hint").textContent = "Choose a PDF to check page destinations, small targets and overlaps on this device.";
     }
   };
 

@@ -7,12 +7,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';">
   <title>Legal Imprint &amp; Zero-Upload Privacy — TabLinkPDF</title>
   <meta name="description" content="Legal notice (§ 5 DDG / § 18 Abs. 2 MStV) and zero-upload browser privacy architecture for TabLinkPDF, operated by Santoro Capital UG (haftungsbeschränkt).">
-  <link rel="canonical" href="https://tablinkpdf.com/imprint.html">
+  <link rel="canonical" href="https://tablinkpdf.com/imprint">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TabLinkPDF Studio">
   <meta property="og:title" content="Legal Imprint &amp; Zero-Upload Privacy — TabLinkPDF">
   <meta property="og:description" content="Corporate legal imprint and browser-local zero-upload privacy architecture for TabLinkPDF.">
-  <meta property="og:url" content="https://tablinkpdf.com/imprint.html">
+  <meta property="og:url" content="https://tablinkpdf.com/imprint">
   <meta property="og:image" content="https://tablinkpdf.com/assets/og-card.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="720">
@@ -26,7 +26,7 @@
     "@context": "https://schema.org",
     "@type": "WebPage",
     "name": "Legal Imprint & Privacy — TabLinkPDF",
-    "url": "https://tablinkpdf.com/imprint.html",
+    "url": "https://tablinkpdf.com/imprint",
     "publisher": {
       "@type": "Organization",
       "name": "Santoro Capital UG (haftungsbeschränkt)"
@@ -36,7 +36,7 @@
 </head>
 <body>
   <header class="topbar" role="banner">
-    <a href="./index.html" class="brand-wrap">
+    <a href="./" class="brand-wrap">
       <div class="brand-mark" aria-hidden="true">
         <svg width="34" height="34" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="TabLinkPDF Logo">
           <rect x="3" y="4" width="28" height="29" rx="6" fill="#E8DFD5"/>
@@ -57,8 +57,8 @@
       </div>
     </a>
     <nav class="topbar-actions" aria-label="Legal navigation">
-      <a href="./index.html" class="btn btn-primary btn-sm">Open Studio</a>
-      <a href="./index.html?demo=1" class="btn btn-outline btn-sm">Try 20-Page Demo</a>
+      <a href="./" class="btn btn-primary btn-sm">Open Studio</a>
+      <a href="./?demo=1" class="btn btn-outline btn-sm">Try 20-Page Demo</a>
     </nav>
   </header>
 
@@ -98,23 +98,20 @@
     </article>
 
     <article class="card" style="padding:1.75rem;">
-      <h2 style="margin-top:0;">Zero-Upload Browser Privacy Architecture</h2>
-      <p>
-        <strong>TabLinkPDF</strong> runs directly inside your web browser with no software download and no server file uploads.
-        All PDF files you merge or link remain exclusively in your browser's local memory and are discarded when you close the tab.
-      </p>
-      <p>
-        The app enforces <code>Content-Security-Policy: connect-src 'none'</code>, technically preventing any outbound file transmission.
-        Paid Pro checkouts are handled by Gumroad (Merchant of Record), and offline license key activation is performed once at
-        <a href="https://activate.tablinkpdf.com/activate?product=tablinkpdf-pass" target="_blank" rel="noopener noreferrer">activate.tablinkpdf.com</a>.
-      </p>
+      <h2 style="margin-top:0;">How TabLinkPDF handles your data</h2>
+      <p>TabLinkPDF reads and processes your PDFs in this browser. Merging files, checking links and exporting a PDF do not upload your documents. The editor uses <code>connect-src 'none'</code> to block network requests from its scripts. Downloaded files remain on your device.</p>
+      <h3>Site traffic</h3>
+      <p>Cloudflare serves the website. To measure visits and filter bots, we store the time, page path, demo flag, country, referring domain, campaign source if present, and bot classification in Cloudflare D1. A monthly pseudonymous identifier is derived from the IP address and browser user agent. These analytics records omit the raw IP address and user agent. We do not set analytics cookies.</p>
+      <p>Separate daily totals count demos, sample downloads and redirects to Gumroad. These counters contain no individual visitor identifiers or PDF data.</p>
+      <h3>Payment and activation</h3>
+      <p><a href="https://gumroad.com/privacy" target="_blank" rel="noopener noreferrer">Gumroad</a> handles checkout. Our <a href="https://activate.tablinkpdf.com/activate?product=tablinkpdf-pass" target="_blank" rel="noopener noreferrer">activation page</a> checks your purchase details with Gumroad and issues a key that the editor can verify on this device. No PDF is needed to activate a purchase.</p>
     </article>
   </main>
 
   <footer class="site-footer" role="contentinfo">
     <p>&copy; 2026 TabLinkPDF · Operated by Santoro Capital UG (haftungsbeschränkt)</p>
     <p class="footer-links">
-      <a href="./index.html">Back to TabLinkPDF Studio</a>
+      <a href="./">Back to TabLinkPDF Studio</a>
       <span>·</span>
       <a href="./canva-200-page-limit-goodnotes-hyperlinks.html">Canva 200-Page Guide</a>
       <span>·</span>

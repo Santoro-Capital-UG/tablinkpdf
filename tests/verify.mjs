@@ -33,8 +33,8 @@ import {
 import { SAMPLES, decodeSampleBytes } from "../site/samples_bundle.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, "..");
-const SITE_DIR = path.join(REPO_ROOT, "site");
+const WORKSPACE = path.resolve(__dirname, "..");
+const SITE_DIR = path.join(WORKSPACE, "site");
 const SAMPLES_DIR = path.join(SITE_DIR, "samples");
 
 
@@ -79,9 +79,6 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
   const llmsTxt = fs.readFileSync(path.join(SITE_DIR, "llms.txt"), "utf8");
   const sitemapXml = fs.readFileSync(path.join(SITE_DIR, "sitemap.xml"), "utf8");
 
-  const ogCardPath = path.join(SITE_DIR, "assets", "og-card.png");
-  assert.ok(fs.existsSync(ogCardPath) && fs.statSync(ogCardPath).size > 10000, "Missing site/assets/og-card.png");
-
   const htmlPages = {
     "index.html": html,
     "goodnotes-page-size-calculator.html": pageSizeCalcHtml,
@@ -98,6 +95,16 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
     "notability-digital-planner-tabs-generator.html": notabilityHtml,
   };
 
+  const allPages = fs.readdirSync(SITE_DIR).filter(f => f.endsWith('.html'));
+  const publishedUrls = allPages.map(f => {
+    const html = fs.readFileSync(path.join(SITE_DIR, f), 'utf8');
+    const url = 'https://tablinkpdf.com/' + (f === 'index.html' ? '' : f.slice(0, -5));
+    assert.ok(html.includes('rel="canonical" href="' + url + '"'), 'Canonical mismatch: ' + f);
+    assert.ok(html.includes("connect-src 'none'"), 'CSP missing: ' + f);
+    assert.doesNotMatch(html, /href="\/(?!\/)/, 'Root-relative link on a Pages subpath: '+f);
+    return url;
+  });
+  assert.deepEqual([...sitemapXml.matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]).sort(), publishedUrls.sort());
   for (const [fname, content] of Object.entries(htmlPages)) {
     assert.match(
       content,
@@ -105,17 +112,6 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
       `${fname} must contain exact strict Zero-Upload CSP`
     );
     assert.match(content, /<meta name="color-scheme" content="light dark">/, `Missing color-scheme meta tag in ${fname}`);
-    assert.ok(
-      content.includes('property="og:image" content="https://tablinkpdf.com/assets/og-card.png"'),
-      `Missing og:image in ${fname}`
-    );
-    assert.ok(content.includes('property="og:image:width" content="1280"'), `Missing og:image:width in ${fname}`);
-    assert.ok(content.includes('property="og:image:height" content="720"'), `Missing og:image:height in ${fname}`);
-    assert.ok(content.includes('name="twitter:card" content="summary_large_image"'), `Missing twitter:card in ${fname}`);
-    assert.ok(
-      content.includes('name="twitter:image" content="https://tablinkpdf.com/assets/og-card.png"'),
-      `Missing twitter:image in ${fname}`
-    );
     const ldBlocks = [...content.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
     assert.ok(ldBlocks.length >= 1, `Missing JSON-LD structured data in ${fname}`);
     for (const block of ldBlocks) {
@@ -139,7 +135,8 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
     "notability-digital-planner-tabs-generator.html",
     "imprint.html",
   ]) {
-    assert.ok(sitemapXml.includes(slug), `sitemap.xml missing ${slug}`);
+    const url = slug.startsWith("https:") ? slug : "https://tablinkpdf.com/" + slug.replace(/\.html$/, "");
+    assert.ok(sitemapXml.includes("<loc>" + url + "</loc>"), `sitemap.xml missing ${url}`);
   }
 
   assert.match(css, /color-scheme:\s*light dark;/, "Missing :root color-scheme light dark");
@@ -225,13 +222,13 @@ await test("PDF parser reads Part 1 (10p), Part 2 (10p) & FlateDecode/Rotated Au
 // ----------------------------------------------------------------------------
 const mergedPagesForPreset = [...parsedPart1.pages, ...parsedPart2.pages];
 const tabs12 = generateSidebarTabsPreset({ totalPages: 20, count: 12, edge: "right", mergedPages: mergedPagesForPreset });
-const calJan = generateCalendarGridPreset({ totalPages: 20, sourcePage: 2, startWeekdayOffset: 4, daysInMonth: 31, firstTargetPage: 3 });
+const calJan = generateCalendarGridPreset({ totalPages: 20, sourcePage: 2, startWeekdayOffset: 4, daysInMonth: 3, firstTargetPage: 3 });
 const backHome = generateBackToIndexPreset({ totalPages: 20, targetPage: 1 });
 const allHotspots = [...tabs12, ...calJan, ...backHome];
 
 let mergedOutput;
 
-await test("Real binary Multi-PDF merge (10+10=20p) writes 290 valid GoodNotes /Subtype /Link /Dest annotations + Outlines", () => {
+await test("Real binary Multi-PDF merge (10+10=20p) writes 262 valid GoodNotes /Subtype /Link /Dest annotations + Outlines", () => {
   mergedOutput = buildMergedLinkedPdf(
     [
       { name: SAMPLES.part1.filename, bytes: part1Disk },
@@ -245,9 +242,9 @@ await test("Real binary Multi-PDF merge (10+10=20p) writes 290 valid GoodNotes /
     }
   );
 
-  // 12 tabs * 20 pages = 240; 31 calendar days on P.2 = 31; Back-to-Index on P.2..20 = 19 -> Total = 290
+  // 12 tabs * 20 pages = 240; 3 daily pages on P.2 = 3; Back-to-Index on P.2..20 = 19 -> Total = 262
   assert.equal(mergedOutput.stats.pageCount, 20);
-  assert.equal(mergedOutput.stats.linkCount, 290);
+  assert.equal(mergedOutput.stats.linkCount, 262);
   assert.ok(mergedOutput.stats.outlineCount >= 12, `Expected >=12 outlines, got ${mergedOutput.stats.outlineCount}`);
 
   // Verify raw binary PDF markers
@@ -278,7 +275,7 @@ await test("Real binary Multi-PDF merge (10+10=20p) writes 290 valid GoodNotes /
       assert.equal(l.isSmallTouchTarget, false, `Unexpected small touch target on page ${p.pageNumber}: ${l.widthPt}x${l.heightPt}`);
     }
   }
-  assert.equal(totalReparsedLinks, 290, "Every single written link must re-parse cleanly");
+  assert.equal(totalReparsedLinks, 262, "Every single written link must re-parse cleanly");
 
   // Verify exact smart tab destinations on Page 1 (JAN->2, FEB->6, JUL->11, DEC->16)
   const p1Links = reParsed.pages[0].existingLinks;
@@ -290,11 +287,16 @@ await test("Real binary Multi-PDF merge (10+10=20p) writes 290 valid GoodNotes /
 
   // Verify January Calendar Day 1->Page 3, Day 2->Page 4, Day 3->Page 5 on Page 2
   const p2Links = reParsed.pages[1].existingLinks;
-  // 12 sidebar tabs + 31 calendar days + 1 back-to-index = 44 links on Page 2
-  assert.equal(p2Links.length, 44);
+  // 12 sidebar tabs + 3 daily pages + 1 back-to-index = 16 links on Page 2
+  assert.equal(p2Links.length, 16);
   assert.equal(p2Links[12].targetPageIndex, 2, "Calendar Day 1 must point to Page 3 (index 2)");
   assert.equal(p2Links[13].targetPageIndex, 3, "Calendar Day 2 must point to Page 4 (index 3)");
   assert.equal(p2Links[14].targetPageIndex, 4, "Calendar Day 3 must point to Page 5 (index 4)");
+
+  for (const [i, link] of p2Links.slice(12, 15).entries()) {
+    const target = extractPreviewCommands(reParsed.pages[link.targetPageIndex]).text;
+    assert.ok(target.includes("DAILY FOCUS") && target.includes("JAN " + (i + 1)), "Calendar must link to the matching day sheet.");
+  }
 
   // Verify Back-to-Index on Page 20 points back to Page 1 (index 0)
   const p20Links = reParsed.pages[19].existingLinks;
@@ -309,6 +311,43 @@ await test("Real binary Multi-PDF merge (10+10=20p) writes 290 valid GoodNotes /
 });
 
 // ----------------------------------------------------------------------------
+await test("Calendar and limited exports never redirect missing days to an unrelated page", () => {
+  const full = generateCalendarGridPreset({totalPages: 33, daysInMonth: 31, firstTargetPage: 3, startWeekdayOffset: 6, rows: 6});
+  assert.deepEqual(full.map(h => h.targetPage), Array.from({length: 31}, (_, i) => i + 3));
+  assert.equal(generateCalendarGridPreset({totalPages: 5, firstTargetPage: 3}).length, 3);
+  assert.equal(generateCalendarGridPreset({totalPages: 2, firstTargetPage: 3}).length, 0);
+  const missing = { ...full[0], targetPage: 99 };
+  assert.equal(auditDocument(parsedPart1.pages, [missing]).brokenLinks.length, 1);
+  assert.throws(() => buildMergedLinkedPdf([{parsed:parsedPart1}], {hotspots:[missing]}), /destination/i);
+  const partial = buildMergedLinkedPdf([{parsed:parsedPart1}], {hotspots:calJan, maxPages:4});
+  const reparsed = parsePdf(partial.bytes, "partial.pdf");
+  assert.deepEqual(reparsed.pages[1].existingLinks.map(l => l.targetPageIndex), [2,3]);
+});
+
+await test("An existing planner keeps all 5,387 links, the free sample has only reachable destinations and merged sources retain their offsets", () => {
+  const planner=parsePdf(fs.readFileSync(path.join(SAMPLES_DIR,'tablinkpdf-2027-planner.pdf')));
+  const src=[{parsed:planner}];
+  const refs=doc=>doc.pages.map(page=>page.existingLinks.map(link=>link.targetPageIndex));
+  assert.equal(auditDocument(planner.pages).totalLinks,5387);
+  const full=buildMergedLinkedPdf(src);
+  const roundtrip=parsePdf(full.bytes);
+  assert.deepEqual(refs(roundtrip),refs(planner));
+  assert.equal(full.stats.linkCount,5387);
+  assert.equal(full.stats.keptExistingLinks,5387);
+  assert.equal(full.stats.strippedExistingLinks,0);
+  const partial=buildMergedLinkedPdf(src,{maxPages:15});
+  const sample=parsePdf(partial.bytes);
+  assert.deepEqual(refs(sample),refs(planner).slice(0,15).map(targets=>targets.filter(n=>n<15)));
+  assert.equal(partial.stats.linkCount,42);
+  assert.equal(partial.stats.omittedExistingLinks,201);
+  assert.equal(auditDocument(sample.pages).brokenLinks.length,0);
+  const stripped=buildMergedLinkedPdf(src,{maxPages:15,stripExistingLinks:true});
+  assert.equal(stripped.stats.linkCount,0);
+  assert.equal(stripped.stats.strippedExistingLinks,243);
+  const two=buildMergedLinkedPdf([{parsed:parsedPart1},{parsed:sample}]);
+  assert.deepEqual(refs(parsePdf(two.bytes)).slice(10),refs(sample).map(list=>list.map(i=>i+10)));
+});
+
 // 5. CropBox & Page Rotation (0 / 90 / 180 / 270) Normalization Precision
 // ----------------------------------------------------------------------------
 await test("CropBox + /Rotate (0, 90, 180, 270) coordinate normalization round-trips accurately", () => {

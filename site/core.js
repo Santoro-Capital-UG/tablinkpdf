@@ -1051,14 +1051,14 @@ export function parsePdf(inputBytes, sourceName = "document.pdf") {
   }
 
   // Helper to inspect a /Dest or /A destination target
-  function inspectDestination(destVal) {
+  function inspectDestination(destVal, visited = new Set()) {
     const resolved = resolve(destVal);
     if (!resolved) {
       return { kind: "broken", targetPageIndex: null, isBroken: true, brokenReason: "Missing destination target" };
     }
     if (resolved.type === "string" || resolved.type === "name") {
       const key = resolved.value;
-      if (!namedDests.has(key)) {
+      if (visited.has(key) || !namedDests.has(key)) {
         return {
           kind: "broken",
           targetPageIndex: null,
@@ -1067,11 +1067,12 @@ export function parsePdf(inputBytes, sourceName = "document.pdf") {
           brokenReason: `Unresolved named destination "${key}"`,
         };
       }
+      visited.add(key);
       const target = namedDests.get(key);
       if (target?.type === "dict" && target.entries.has("D")) {
-        return inspectDestination(target.entries.get("D"));
+        return inspectDestination(target.entries.get("D"), visited);
       }
-      return inspectDestination(target);
+      return inspectDestination(target, visited);
     }
     if (resolved.type === "array" && resolved.items.length > 0) {
       const first = resolved.items[0];
@@ -1080,6 +1081,7 @@ export function parsePdf(inputBytes, sourceName = "document.pdf") {
           return {
             kind: "internal",
             targetPageIndex: pageObjToIndex.get(first.obj),
+            destinationView: resolved.items.slice(1),
             destRaw: `${first.obj} 0 R`,
             isBroken: false,
             brokenReason: null,
@@ -1094,10 +1096,11 @@ export function parsePdf(inputBytes, sourceName = "document.pdf") {
         };
       }
       if (typeof first === "number") {
-        if (first >= 0 && first < rawPages.length) {
+        if (Number.isInteger(first) && first >= 0 && first < rawPages.length) {
           return {
             kind: "internal",
             targetPageIndex: first,
+            destinationView: resolved.items.slice(1),
             destRaw: `pageIndex:${first}`,
             isBroken: false,
             brokenReason: null,
@@ -1499,7 +1502,8 @@ export function resolveHotspotsForPage(hotspots, pageNumber, totalPages, maxTabs
     }
 
     if (applies) {
-      const targetPage = Math.max(1, Math.min(totalPages, Number(hs.targetPage) || 1));
+      // An absent destination is an audit finding, never a link to the last page.
+      const targetPage = Number(hs.targetPage);
       result.push({ ...hs, targetPage });
     }
   }
@@ -1598,13 +1602,22 @@ export function buildMergedLinkedPdf(sources, config = {}) {
   }
 
   const hotspots = Array.isArray(config.hotspots) ? config.hotspots : [];
-  const stripExistingLinks = config.stripExistingLinks !== false;
+  const stripExistingLinks = config.stripExistingLinks === true;
   const includeOutlines = config.includeOutlines !== false;
   const maxTabsLimit = typeof config.maxTabs === "number" ? config.maxTabs : null;
   const totalPages = flatPages.length;
+  const sourcePageCount = parsedSources.reduce((sum, doc) => sum + doc.pages.length, 0);
+  for (const hs of hotspots) {
+    const target = Number(hs.targetPage);
+    if (!Number.isInteger(target) || target < 1 || target > sourcePageCount) {
+      throw new Error("Check the link destination for " + (hs.label || "an unnamed link") + " before exporting.");
+    }
+  }
 
   let linkCount = 0;
   let strippedExistingLinks = 0;
+  let keptExistingLinks = 0;
+  let omittedExistingLinks = 0;
   let normalizedRotatedPages = 0;
   let normalizedCropBoxPages = 0;
 
@@ -1648,15 +1661,53 @@ export function buildMergedLinkedPdf(sources, config = {}) {
     const annotRefs = [];
     const oldAnnots = doc.resolve(page.dict.entries.get("Annots"));
     if (oldAnnots?.type === "array") {
+      let linkIndex = 0;
       for (const aItem of oldAnnots.items) {
         const resolvedAnnot = doc.resolve(aItem);
         if (!resolvedAnnot || resolvedAnnot.type !== "dict") continue;
         const subtype = doc.resolve(resolvedAnnot.entries.get("Subtype"))?.value;
-        if (subtype === "Link" && stripExistingLinks) {
-          strippedExistingLinks++;
-          continue;
+        let annotToCopy = resolvedAnnot;
+        if (subtype === "Link") {
+          const link = page.existingLinks[linkIndex++];
+          if (stripExistingLinks) {
+            strippedExistingLinks++;
+            continue;
+          }
+          // Rebuild the destination against the NEW page tree. In particular a
+          // 15-page copy must not clone unreachable pages, and two files may
+          // have the same named destination. Do not copy chained actions.
+          const entries = new Map(resolvedAnnot.entries);
+          for (const key of ["Dest", "A", "AA", "P"]) entries.delete(key);
+          if (!link || link.isBroken) {
+            omittedExistingLinks++;
+            continue;
+          }
+          if (link.kind === "internal") {
+            const dest = doc.pages[link.targetPageIndex];
+            if (!dest || !sourceOldPageToNewId[sourceIdx].has(dest.objNum)) {
+              omittedExistingLinks++;
+              continue;
+            }
+            const view = link.destinationView?.length ? link.destinationView : [{type:"name",value:"Fit"}];
+            // cloneVal maps this source-page reference to the output object.
+            entries.set("Dest",{type:"array",items:[{type:"ref",obj:dest.objNum,gen:0}, ...view]});
+          } else if (link.kind === "uri" && /^(?:https?:\/\/|mailto:|tel:)/i.test(link.uri)) {
+            entries.set("A",{type:"dict",entries:new Map([
+              ["S",{type:"name",value:"URI"}],["URI",{type:"string",value:link.uri}]
+            ])});
+          } else if (link.kind === "named" && ["NextPage","PrevPage","FirstPage","LastPage"].includes(link.destRaw)) {
+            entries.set("A",{type:"dict",entries:new Map([
+              ["S",{type:"name",value:"Named"}],["N",{type:"name",value:link.destRaw}]
+            ])});
+          } else {
+            omittedExistingLinks++;
+            continue;
+          }
+          annotToCopy = {type:"dict",entries};
+          keptExistingLinks++;
+          linkCount++;
         }
-        const clonedAnnot = cloneVal(sourceIdx, doc, resolvedAnnot);
+        const clonedAnnot = cloneVal(sourceIdx, doc, annotToCopy);
         if (clonedAnnot?.type === "dict") {
           clonedAnnot.entries.delete("P");
           const aid = alloc();
@@ -1669,7 +1720,9 @@ export function buildMergedLinkedPdf(sources, config = {}) {
     // Inject TabLinkPDF GoodNotes-6 compatible /Subtype /Link /Dest annotations
     const pageHotspots = resolveHotspotsForPage(hotspots, pageNumber, totalPages, maxTabsLimit);
     for (const hs of pageHotspots) {
-      const targetIdx = Math.max(0, Math.min(totalPages - 1, hs.targetPage - 1));
+      // A limited test export may omit a valid destination in the full planner.
+      if (hs.targetPage > totalPages) continue;
+      const targetIdx = hs.targetPage - 1;
       const targetPageObjId = outputPageIds[targetIdx];
       const pdfRect = visualRectToPdfRect(hs, page.cropBox, page.rotate);
 
@@ -1720,7 +1773,8 @@ export function buildMergedLinkedPdf(sources, config = {}) {
       }
       if (hs.outline === false) continue;
       if (hs.group === "calendar-day") continue; // keep outline clean (tabs & custom sections)
-      const tp = Math.max(1, Math.min(totalPages, Number(hs.targetPage) || 1));
+      const tp = Number(hs.targetPage);
+      if (tp > totalPages || (hs.scope === "single" && hs.sourcePage > totalPages)) continue;
       const key = `${tp}:${hs.label}`;
       if (!seen.has(String(tp)) && !seen.has(key)) {
         seen.add(String(tp));
@@ -1834,6 +1888,8 @@ export function buildMergedLinkedPdf(sources, config = {}) {
       linkCount,
       outlineCount,
       strippedExistingLinks,
+      keptExistingLinks,
+      omittedExistingLinks,
       normalizedRotatedPages,
       normalizedCropBoxPages,
       byteLength: outBytes.length,
@@ -1937,7 +1993,7 @@ export function generateCalendarGridPreset(options = {}) {
   const rows = Number(options.rows) || 5;
   const startWeekdayOffset = Math.max(0, Math.min(6, options.startWeekdayOffset ?? 4)); // Jan 1 2027 = Fri
   const daysInMonth = Math.max(1, Math.min(31, Number(options.daysInMonth) || 31));
-  const firstTargetPage = Math.max(1, Math.min(totalPages, Number(options.firstTargetPage) || 3));
+  const firstTargetPage = Math.max(1, Math.trunc(Number(options.firstTargetPage) || 3));
 
   // Default grid matches Page 2 of 2027 Demo Planner (x=54..705, y=122..542)
   const gridRect = options.gridRect || {
@@ -1957,7 +2013,8 @@ export function generateCalendarGridPreset(options = {}) {
     const c = cellIdx % cols;
     if (r >= rows) break;
 
-    const targetPage = Math.min(totalPages, firstTargetPage + (day - 1));
+    const targetPage = firstTargetPage + (day - 1);
+    if (targetPage > totalPages) break;
     hotspots.push({
       id: `cal-p${sourcePage}-d${day}`,
       label: `Day ${day}`,
@@ -2059,7 +2116,7 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
             label: link.destRaw || "PDF Link",
             widthPt: link.widthPt,
             heightPt: link.heightPt,
-            reason: `Touch target ${link.widthPt.toFixed(1)}×${link.heightPt.toFixed(1)}pt is smaller than GoodNotes ${MIN_TOUCH_TARGET_PT}pt minimum`,
+            reason: `Touch target ${link.widthPt.toFixed(1)}×${link.heightPt.toFixed(1)}pt is below the TabLinkPDF ${MIN_TOUCH_TARGET_PT}pt guideline`,
           });
         }
       }
@@ -2088,7 +2145,7 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
         }
         pageRects.push(entry);
 
-        if (hs.targetPage < 1 || hs.targetPage > totalPages) {
+        if (!Number.isInteger(hs.targetPage) || hs.targetPage < 1 || hs.targetPage > totalPages) {
           brokenLinks.push({
             source: "studio-hotspot",
             pageNumber,
@@ -2232,6 +2289,9 @@ export async function verifyLicenseKey(keyString, nowDate = new Date(), publicKe
     }
 
     const todayIso = nowDate.toISOString().slice(0, 10);
+    if (payload.validUntil !== undefined && !(Date.parse(payload.validUntil) > nowDate.getTime())) {
+      return {valid:false, reason:"This planner pass has expired."};
+    }
     if (String(payload.exp) < todayIso) {
       return { valid: false, reason: `License expired on ${payload.exp}.` };
     }
@@ -2243,6 +2303,7 @@ export async function verifyLicenseKey(keyString, nowDate = new Date(), publicKe
       planLabel: payload.plan === "shop_pro" ? "Shop Pro ($19/mo)" : "Single-Planner Pass ($15)",
       holder: payload.holder || "Licensed Creator",
       exp: payload.exp,
+      validUntil: payload.validUntil,
       id: payload.id || "UNKNOWN",
     };
   } catch (err) {
@@ -2251,7 +2312,8 @@ export async function verifyLicenseKey(keyString, nowDate = new Date(), publicKe
 }
 
 export function checkExportEntitlement({ pageCount = 0, tabCount = 0, feature = "full_export" }, licenseStatus = null) {
-  const isLicensed = Boolean(licenseStatus && licenseStatus.valid);
+  const isLicensed = Boolean(licenseStatus?.valid &&
+    (licenseStatus.validUntil === undefined || Date.parse(licenseStatus.validUntil) > Date.now()));
 
   if (feature === "audit" || feature === "simulator" || feature === "free_test_export") {
     return { allowed: true, tier: isLicensed ? licenseStatus.plan : "free" };

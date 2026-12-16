@@ -5,70 +5,69 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';">
-  <title>TabLinkPDF Studio — Zero-Upload GoodNotes &amp; Canva Bulk Hyperlink Studio</title>
-  <meta name="description" content="Merge >200-page Canva PDFs and add thousands of GoodNotes 6 &amp; Notability tab and calendar hyperlinks 100% locally in your browser. Zero uploads.">
+  <title>Add Clickable Tabs to a PDF Planner | TabLinkPDF</title>
+  <meta name="description" content="Merge Canva PDFs, add clickable month tabs and check your planner links in the browser. Download a free 2027 planner or try your own 15-page export. No uploads.">
   <link rel="canonical" href="https://tablinkpdf.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="TabLinkPDF Studio">
-  <meta property="og:title" content="TabLinkPDF Studio — Merge 200+ Page Canva Planners &amp; Auto-Link 3,000+ GoodNotes Tabs">
-  <meta property="og:description" content="Beat Canva's 200-page limit, bulk-generate monthly sidebar tabs &amp; 31-day calendar links, and audit broken GoodNotes 6 hyperlinks 100% locally in your browser.">
+  <meta property="og:title" content="Add Clickable Tabs to a PDF Planner | TabLinkPDF">
+  <meta property="og:description" content="Merge Canva PDFs, add clickable month tabs and check your planner links in the browser. Download a free 2027 planner or try your own 15-page export. No uploads.">
   <meta property="og:url" content="https://tablinkpdf.com/">
   <meta property="og:image" content="https://tablinkpdf.com/assets/og-card.png">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="720">
-  <meta property="og:image:alt" content="TabLinkPDF Studio showing a merged 420-page 2027 GoodNotes 6 digital planner with 12 clickable monthly tabs on an iPad Pro">
+  <meta property="og:image:alt" content="TabLinkPDF with the cover and January calendar from the free 2027 planner">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="TabLinkPDF Studio — Merge 200+ Page Canva Planners &amp; Auto-Link 3,000+ Tabs">
-  <meta name="twitter:description" content="Merge multi-part Canva PDFs over 200 pages and bulk-link GoodNotes 6 &amp; Notability tabs in 60 seconds. 100% private &amp; offline in your browser.">
+  <meta name="twitter:title" content="Add Clickable Tabs to a PDF Planner | TabLinkPDF">
+  <meta name="twitter:description" content="Merge Canva PDFs, add clickable month tabs and check your planner links in the browser. Download a free 2027 planner or try your own 15-page export. No uploads.">
   <meta name="twitter:image" content="https://tablinkpdf.com/assets/og-card.png">
-  <meta name="twitter:image:alt" content="TabLinkPDF Studio Warm Papeterie iPad digital planner preview">
-  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <meta name="twitter:image:alt" content="TabLinkPDF with the cover and January calendar from the free 2027 planner">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzYiIGhlaWdodD0iMzYiIHZpZXdCb3g9IjAgMCAzNiAzNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KICA8cmVjdCB4PSIzIiB5PSI0IiB3aWR0aD0iMjgiIGhlaWdodD0iMjkiIHJ4PSI2IiBmaWxsPSIjRThERkQ1Ii8+CiAgPHJlY3QgeD0iNCIgeT0iMyIgd2lkdGg9IjI2IiBoZWlnaHQ9IjI5IiByeD0iNSIgZmlsbD0iI0ZGRkZGRiIgc3Ryb2tlPSIjRDVDN0I4IiBzdHJva2Utd2lkdGg9IjEuMiIvPgogIDxwYXRoIGQ9Ik00IDhDNCA1LjIzODU4IDYuMjM4NTggMyA5IDNIMTFWMzJIOUM2LjIzODU4IDMyIDQgMjkuNzYxNCA0IDI3VjhaIiBmaWxsPSIjQzg2RDUxIi8+CiAgPGxpbmUgeDE9IjExIiB5MT0iMyIgeDI9IjExIiB5Mj0iMzIiIHN0cm9rZT0iI0FFNTgzRSIgc3Ryb2tlLXdpZHRoPSIwLjc1Ii8+CiAgPHBhdGggZD0iTTMwIDdIMzJDMzIuNTUyMyA3IDMzIDcuNDQ3NzIgMzMgOFYxMkMzMyAxMi41NTIzIDMyLjU1MjMgMTMgMzIgMTNIMzBWN1oiIGZpbGw9IiM0RTZFNTgiLz4KICA8cGF0aCBkPSJNMzAgMTRIMzNDMzMuNTUyMyAxNCAzNCAxNC40NDc3IDM0IDE1VjE5QzM0IDE5LjU1MjMgMzMuNTUyMyAyMCAzMyAyMEgzMFYxNFoiIGZpbGw9IiNDNDkyM0UiLz4KICA8cGF0aCBkPSJNMzAgMjFIMzJDMzIuNTUyMyAyMSAzMyAyMS40NDc3IDMzIDIyVjI2QzMzIDI2LjU1MjMgMzIuNTUyMyAyNyAzMiAyN0gzMFYyMVoiIGZpbGw9IiNDODZENTEiLz4KICA8cGF0aCBkPSJNMTkuNSAxNC41TDIxLjUgMTIuNUMyMi42MDQ2IDExLjM5NTQgMjQuMzk1NCAxMS4zOTU0IDI1LjUgMTIuNUMyNi42MDQ2IDEzLjYwNDYgMjYuNjA0NiAxNS4zOTU0IDI1LjUgMTYuNUwyMy41IDE4LjUiIHN0cm9rZT0iIzJEMjQxRSIgc3Ryb2tlLXdpZHRoPSIxLjc1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTcuNSAxOS41TDE1LjUgMjEuNUMxNC4zOTU0IDIyLjYwNDYgMTIuNjA0NiAyMi42MDQ2IDExLjUgMjEuNUMxMC4zOTU0IDIwLjM5NTQgMTAuMzk1NCAxOC42MDQ2IDExLjUgMTcuNUwxMy41IDE1LjUiIHN0cm9rZT0iI0M4NkQ1MSIgc3Ryb2tlLXdpZHRoPSIxLjc1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8bGluZSB4MT0iMTYiIHkxPSIxOC41IiB4Mj0iMjEiIHkyPSIxMy41IiBzdHJva2U9IiM2RTVGNTUiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KPC9zdmc+Cg==">
   <link rel="stylesheet" href="./styles.css">
   <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "TabLinkPDF Studio",
+  "applicationCategory": "DesignApplication",
+  "operatingSystem": "Web Browser (macOS, Windows, iPadOS, Linux)",
+  "url": "https://tablinkpdf.com/",
+  "image": "https://tablinkpdf.com/assets/og-card.png",
+  "description": "Merge Canva PDFs, add clickable month tabs and check your planner links in the browser. Download a free 2027 planner or try your own 15-page export. No uploads.",
+  "offers": [
     {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "TabLinkPDF Studio",
-      "applicationCategory": "DesignApplication",
-      "operatingSystem": "Web Browser (macOS, Windows, iPadOS, Linux)",
-      "url": "https://tablinkpdf.com/",
-      "image": "https://tablinkpdf.com/assets/og-card.png",
-      "description": "100% browser-local PDF merger, bulk GoodNotes 6 & Notability digital planner hyperlink generator, interactive iPad click-tester, and free broken-link auditor with zero cloud uploads.",
-      "offers": [
-        {
-          "@type": "Offer",
-          "name": "Free Forever Plan",
-          "price": "0",
-          "priceCurrency": "USD",
-          "description": "Unlimited Broken-Link Auditor, Live iPad Click-Test Simulator, and free 15-page / 4-tab sample PDF export."
-        },
-        {
-          "@type": "Offer",
-          "name": "Single-Planner Pass (14 Days)",
-          "price": "15",
-          "priceCurrency": "USD",
-          "description": "Unlimited pages, unlimited master tabs, and calendar grid auto-mapping for one commercial planner project."
-        },
-        {
-          "@type": "Offer",
-          "name": "Shop Pro (Monthly)",
-          "price": "19",
-          "priceCurrency": "USD",
-          "description": "Unlimited planners plus reusable colorway tab layout templates for Etsy digital stationery shops."
-        }
-      ],
-      "featureList": [
-        "Merge multi-part Canva PDFs beyond the 200-page export cap",
-        "1-click bulk master sidebar tabs (4, 6, 12, or 24 tabs across all pages)",
-        "31-day monthly calendar grid hyperlink auto-mapper",
-        "Free GoodNotes 6 broken-link and 36pt iPad tap-target auditor",
-        "Live interactive iPad click-test simulator with heatmap overlay",
-        "100% offline browser processing with zero server uploads"
-      ]
+      "@type": "Offer",
+      "name": "Free Forever Plan",
+      "price": "0",
+      "priceCurrency": "USD",
+      "description": "Check links and export a sample of up to 15 pages and four tabs."
+    },
+    {
+      "@type": "Offer",
+      "name": "Single-Planner Pass (14 days from purchase)",
+      "price": "15",
+      "priceCurrency": "USD",
+      "description": "Export a full planner and revise it during the pass."
+    },
+    {
+      "@type": "Offer",
+      "name": "Shop Pro (Monthly)",
+      "price": "19",
+      "priceCurrency": "USD",
+      "description": "Use full exports and save reusable layouts while subscribed."
     }
+  ],
+  "featureList": [
+    "Combine PDF files in the browser",
+    "Add master tabs, calendar links and bookmarks",
+    "Identify missing destinations and small tap areas",
+    "Test internal links in a simulated reader",
+    "Export a free sample of up to 15 pages and four master tabs"
+  ]
+}
   </script>
 </head>
-<body>
+<body class="studio">
   <header class="topbar" role="banner">
     <div class="brand-wrap">
       <div class="brand-mark" aria-hidden="true">
@@ -112,29 +111,26 @@
       <div class="hero-copy">
         <h1>Combine Canva PDFs &amp; Add Clickable GoodNotes Tabs</h1>
         <p>
-          Canva stops at 200 pages and breaks links when you merge files. Drop your PDFs right here in your browser: <strong>no download or install needed</strong>, and your files never leave your device.
+          Merge your planner, link the months and test each tap before you sell it. Work right in your browser, <strong>without installing software or uploading a file.</strong>
         </p>
         <div id="hero-active-summary" class="hero-compact-status" aria-live="polite">
           <span class="compact-live-dot" aria-hidden="true"></span>
           <span id="hero-active-summary-text">Active Atelier Project Ready</span>
         </div>
         <div class="hero-cta-group">
-          <button type="button" id="btn-demo-merge" class="btn btn-primary btn-lg">
-            ⚡ Try 20-Page Planner Demo
-          </button>
-          <button type="button" id="btn-demo-audit" class="btn btn-secondary btn-lg">
-            🔍 Check Broken Links Demo
-          </button>
+          <a href="./?demo=1" id="btn-demo-merge" class="btn btn-primary btn-lg">Try the 20-page demo</a>
+          <a href="./?demo=audit" id="btn-demo-audit" class="btn-link-quiet">See a broken-link audit</a>
           <button type="button" id="btn-toggle-hero" class="btn btn-ghost btn-sm hero-toggle-btn" aria-expanded="false">
             Overview ↓
           </button>
         </div>
+        <p class="planner-offer"><a href="./2027-goodnotes-digital-planner-hyperlink-template.html" target="_blank" rel="noopener">Get the free 2027 planner</a> · 385 pages, all 365 days linked</p>
         <div class="hero-trust-bar">
-          <span class="trust-item"><span class="check-icon">✓</span> GoodNotes 6 &amp; Notability</span>
+          <span class="trust-item"><span class="check-icon">✓</span> Internal PDF links</span>
           <span class="trust-sep" aria-hidden="true">·</span>
-          <span class="trust-item"><span class="check-icon">✓</span> iPad Touch-Safe (&ge;36pt)</span>
+          <span class="trust-item"><span class="check-icon">✓</span> Free link audit</span>
           <span class="trust-sep" aria-hidden="true">·</span>
-          <span class="trust-item"><span class="check-icon">✓</span> Free 15-Page Sample Export</span>
+          <span class="trust-item"><span class="check-icon">✓</span> Export up to 15 pages free</span>
         </div>
       </div>
       <div class="hero-visual-frame" aria-hidden="true">
@@ -146,19 +142,20 @@
   <main class="studio-grid" role="main">
     <!-- LEFT COLUMN: Step 1 (Add PDFs) + Step 2 (1-Click Tabs) + Collapsed Advanced Drawer -->
     <aside class="panel panel-left" aria-label="Step 1 and Step 2: Add PDFs and Tabs">
-      <section class="card step-card">
+      <section class="card step-card" id="auditor">
         <div class="card-head">
-          <h2>1. Add Canva PDFs</h2>
+          <h2 id="add-files-title">1. Add Canva PDFs</h2>
           <span id="badge-page-count" class="pill">0 pages</span>
         </div>
-        <p class="hint">Drop 1 or more PDFs to bypass Canva's 200-page limit.</p>
+        <p id="add-files-hint" class="hint">Choose one file or merge multiple exports in order.</p>
 
         <label class="dropzone" id="pdf-dropzone" for="pdf-file-input">
           <input id="pdf-file-input" type="file" accept="application/pdf,.pdf" multiple>
-          <span class="dropzone-title">+ Drop or Browse Canva PDFs</span>
+          <span class="dropzone-title">Choose PDFs or drop them here</span>
           <span class="dropzone-sub">100% private · stays on your device</span>
         </label>
 
+        <p id="example-note" class="hint" role="status" hidden>Your PDFs will replace the example and its links.</p>
         <ul id="file-list" class="file-list" aria-label="Loaded PDF files">
           <li class="empty-state">No PDFs added yet.</li>
         </ul>
@@ -225,8 +222,16 @@
                 <input id="cfg-cal-target" type="number" min="1" value="3">
               </label>
             </div>
+            <div class="inline-controls">
+              <label class="field-sm"><span>Daily pages</span>
+                <input id="cfg-cal-days" type="number" min="1" max="31" value="31">
+              </label>
+              <label class="field-sm"><span>Grid rows</span>
+                <select id="cfg-cal-rows"><option>5</option><option>6</option></select>
+              </label>
+            </div>
             <button type="button" id="btn-gen-calendar" class="btn btn-secondary btn-block">
-              Auto-Map Days 1–31 Grid
+              Link calendar days
             </button>
           </div>
 
@@ -326,7 +331,7 @@
                 <button type="button" id="btn-heatmap-toggle" class="ipad-chip is-on" aria-pressed="true" title="Highlight clickable tabs &amp; tap zones on canvas">
                   Heatmap: ON
                 </button>
-                <span id="ipad-touch-badge" class="ipad-touch-badge">≥ 36pt Touch Safe</span>
+                <span id="ipad-touch-badge" class="ipad-touch-badge">36 pt size guide</span>
               </div>
             </div>
             <div class="canvas-wrap" id="canvas-wrap">
@@ -341,14 +346,12 @@
                       <line x1="16" y1="17" x2="8" y2="17"/>
                     </svg>
                   </div>
-                  <h3>Drop your Canva PDFs or try a 20-page sample planner</h3>
+                  <h3>Start with your own PDF</h3>
+                  <p>Drop files here or choose them on your device.</p>
                   <div class="empty-actions">
-                    <button type="button" id="btn-empty-demo-merge" class="btn btn-primary btn-lg">
-                      Try 20-Page Sample Planner
-                    </button>
-                    <button type="button" id="btn-empty-demo-audit" class="btn-link-quiet">
-                      Or run a free Broken-Link Audit →
-                    </button>
+                    <button class="btn btn-outline" type="button" id="choose-empty-pdf">Choose PDFs</button>
+                    <a href="./?demo=1" id="btn-empty-demo-merge" class="btn-link-quiet">Preview a sample planner</a>
+                    <a href="./?demo=audit" id="btn-empty-demo-audit" class="btn-link-quiet">Explore the audit</a>
                   </div>
                 </div>
               </div>
@@ -373,7 +376,7 @@
         <div class="audit-summary-grid">
           <div class="audit-score-card">
             <div id="audit-score-num" class="audit-score-num">—</div>
-            <div class="audit-score-label">GoodNotes Health Score</div>
+            <div class="audit-score-label">TabLinkPDF link score</div>
           </div>
           <div class="audit-kpi">
             <span id="audit-kpi-links" class="kpi-val">0</span>
@@ -396,7 +399,7 @@
         <div class="audit-controls">
           <label class="checkbox-inline">
             <input type="checkbox" id="audit-include-existing" checked>
-            <span>Inspect existing links inside uploaded PDF(s)</span>
+            <span>Check existing links in the original PDFs</span>
           </label>
           <button type="button" id="btn-run-audit" class="btn btn-secondary btn-sm">Re-Run Audit</button>
         </div>
@@ -418,12 +421,12 @@
         <dl class="export-stats">
           <div><dt>Pages</dt><dd id="stat-pages">0</dd></div>
           <div><dt>Tabs</dt><dd id="stat-tabs">0</dd></div>
-          <div><dt>Links</dt><dd id="stat-total-links">0</dd></div>
+          <div><dt>New links</dt><dd id="stat-total-links">0</dd></div>
         </dl>
 
         <div id="safety-meter-wrap" class="safety-meter" aria-label="GoodNotes Tap-Target Safety Meter">
           <div class="safety-meter-head">
-            <span class="safety-meter-title">iPad Tap Safety (&ge;36pt)</span>
+            <span class="safety-meter-title">Target size (&ge;36 pt)</span>
             <span id="safety-meter-pct" class="safety-meter-pct">—</span>
           </div>
           <div class="safety-meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="safety-meter-bar">
@@ -437,10 +440,11 @@
             Export GoodNotes PDF
           </button>
           <button type="button" id="btn-export-free-test" class="btn btn-secondary btn-block">
-            Download Free 15-Page Test (4 Tabs)
+            Free test · up to 15 pages, 4 tabs
           </button>
         </div>
 
+        <p class="hint export-price">Full exports cost $15 for 14 days from purchase.</p>
         <p id="export-feedback" class="export-feedback" role="status" aria-live="polite"></p>
 
         <details id="export-options-drawer" class="advanced-drawer advanced-drawer-inline">
@@ -450,15 +454,15 @@
           <div class="drawer-body">
             <div class="export-options">
               <label class="checkbox-inline">
-                <input type="checkbox" id="opt-strip-links" checked>
-                <span>Strip overlapping Canva links</span>
+                <input type="checkbox" id="opt-strip-links">
+                <span>Remove all original PDF links</span>
               </label>
               <label class="checkbox-inline">
                 <input type="checkbox" id="opt-outlines" checked>
                 <span>Include PDF Outlines (Bookmarks)</span>
               </label>
               <div class="norm-note">
-                Universal Page Alignment: <strong>Always On</strong>
+                Original links stay by default. Broken links, unsupported actions and links to pages outside the test copy are skipped.
               </div>
             </div>
           </div>
@@ -531,7 +535,7 @@
   <footer class="site-footer" role="contentinfo">
     <p>
       <strong>TabLinkPDF Atelier</strong>, built for Etsy Digital Planner Creators, iPad Journal Designers &amp; Coaches.
-      Runs directly in your browser with zero uploads. Compatible with GoodNotes 6, Notability, Goodnotes Android/Windows, ZoomNotes &amp; Apple Books. Operated by Santoro Capital UG (haftungsbeschränkt), Halstenbek (HRB 14666 PI).
+      Runs directly in your browser with zero uploads. Test the exported PDF in Goodnotes, Notability or your preferred reader. Operated by Santoro Capital UG (haftungsbeschränkt), Halstenbek (HRB 14666 PI).
     </p>
     <nav class="footer-tools" aria-label="Free Creator Tools">
       <span class="footer-row-label">Free Creator Tools:</span>
@@ -544,7 +548,11 @@
       <a href="./goodnotes-broken-link-checker-free.html">Free Broken-Link Checker</a>
     </nav>
     <nav class="footer-links" aria-label="Guides and legal links">
-      <a href="./2027-goodnotes-digital-planner-hyperlink-template.html">2027 Planner Hyperlink Template</a>
+      <a href="./adobe-acrobat-alternative-digital-planners.html">Adobe Acrobat Alternative</a>
+      <span>·</span>
+      <a href="./keynote-alternative-goodnotes-hyperlinks.html">Keynote &amp; InDesign Alternative</a>
+      <span>·</span>
+      <a href="./2027-goodnotes-digital-planner-hyperlink-template.html">Free 2027 planner PDF and page map</a>
       <span>·</span>
       <a href="./how-to-hyperlink-pdf-for-goodnotes-6-free.html">How to Hyperlink PDF Free</a>
       <span>·</span>
@@ -575,9 +583,9 @@
     <div class="dialog-inner">
       <div class="dialog-head">
         <div>
-          <h2 id="pro-dialog-title">Unlock Full Unlimited PDF Exports</h2>
+          <h2 id="pro-dialog-title">Export your full planner</h2>
           <p id="pro-dialog-subtitle" class="hint">
-            Test your 15-page sample on iPad first. Unlock unlimited pages, unlimited tabs, and reusable colorway templates when you are ready to publish.
+            Test up to 15 pages and 4 tabs for free. Choose a plan when you need more.
           </p>
         </div>
         <button type="button" id="btn-close-dialog" class="btn btn-ghost btn-sm" aria-label="Close modal">✕</button>
@@ -589,16 +597,13 @@
         <article class="plan-card">
           <div class="plan-badge">One-Time · No Subscription</div>
           <h3>Single-Planner Pass</h3>
-          <div class="plan-price">$15 <span>/ 14 days</span></div>
+          <div class="plan-price">$15 <span>/ 14 days from purchase</span></div>
           <ul>
-            <li>Unlimited pages (merge 365+ day Canva PDFs)</li>
-            <li>Unlimited master tabs &amp; calendar links</li>
-            <li>Unlimited re-exports while tweaking your planner</li>
-            <li>Instant license key delivered via Gumroad</li>
+            <li>Link all pages in your planner</li>
+            <li>Include every tab and calendar date</li>
+            <li>Make changes and export again</li>
           </ul>
-          <button type="button" class="btn btn-secondary btn-block btn-checkout-info" data-plan="single_pass">
-            Get $15 Pass (Gumroad Checkout)
-          </button>
+          <a class="btn btn-secondary btn-block btn-checkout-info" data-plan="single_pass" href="https://santorocapital.gumroad.com/l/tablinkpdf-pass" target="_blank" rel="noopener noreferrer">Get the $15 pass</a>
         </article>
 
         <article class="plan-card plan-card-featured">
@@ -606,46 +611,40 @@
           <h3>Shop Pro</h3>
           <div class="plan-price">$19 <span>/ month</span></div>
           <ul>
-            <li>Everything in Single-Planner Pass</li>
-            <li>Unlimited planners &amp; client workbooks</li>
-            <li><strong>Save &amp; Reuse Tab Layouts</strong> for instant colorway clones</li>
-            <li>Cancel anytime · Secure Gumroad checkout</li>
+            <li>Full exports while subscribed</li>
+            <li>Use across multiple planners</li>
+            <li><strong>Save tab layouts</strong> to reuse across editions</li>
+            <li>Cancel in Gumroad</li>
           </ul>
-          <button type="button" class="btn btn-primary btn-block btn-checkout-info" data-plan="shop_pro">
-            Start $19/mo Shop Pro (Gumroad)
-          </button>
+          <a class="btn btn-primary btn-block btn-checkout-info" data-plan="shop_pro" href="https://santorocapital.gumroad.com/l/tablinkpdf-pro" target="_blank" rel="noopener noreferrer">Subscribe for $19/month</a>
         </article>
       </div>
 
-      <p class="dialog-trust-strip">
-        Test your 15-page sample on iPad first · One-time $15 pass, no subscription required · <a href="https://github.com/Santoro-Capital-UG/tablinkpdf" target="_blank" rel="noopener noreferrer">Open-source privacy code on GitHub</a> · Operated by <a href="./imprint.html">Santoro Capital UG</a>
-      </p>
-
-      <div id="checkout-status-note" class="checkout-note hidden"></div>
+      <p class="dialog-trust-strip">Checkout opens on Gumroad. Your PDFs stay on this device. <a href="./samples/tablinkpdf-2027-planner.pdf" download>Try a finished 385-page planner free</a></p>
 
       <form id="license-form" class="license-box">
         <label for="input-license-key">
-          <strong>Already have a License Key?</strong> (Verified privately right in your browser)
+          <strong>Already purchased?</strong>
         </label>
         <div class="activation-callout">
           <div class="activation-callout-head">
-            <span>⚡ 2-Step Buyer Activation</span>
+            <span>Activate your purchase</span>
           </div>
           <ol>
             <li>
-              <strong>Bought on Gumroad?</strong> Convert your Gumroad receipt key once into your offline unlock code (keeps your planners 100% private):
+              Choose your plan below. Enter the order number and email from your Gumroad receipt.
               <div class="activation-links">
                 <a href="https://activate.tablinkpdf.com/activate?product=tablinkpdf-pass" target="_blank" rel="noopener" class="activation-link">
-                  &rarr; Single-Planner Pass ($15) Activation
+                  Activate pass
                 </a>
                 <span class="activation-sep">·</span>
                 <a href="https://activate.tablinkpdf.com/activate?product=tablinkpdf-pro" target="_blank" rel="noopener" class="activation-link">
-                  &rarr; Shop Pro ($19/mo) Activation
+                  Activate Shop Pro
                 </a>
               </div>
             </li>
             <li>
-              <strong>Paste below:</strong> Paste the generated <code>TPPASS-...</code> or <code>TPPRO-...</code> key below to unlock offline.
+              Copy the offline key and paste it here.
             </li>
           </ol>
         </div>
