@@ -2902,8 +2902,13 @@ body:not(.studio-active) #safety-meter-wrap {
     width: 100%;
   }
   .audit-summary-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
   }
+  .audit-score-card { grid-column:1 / -1; flex-direction:row; justify-content:space-between; align-items:center; }
+  .audit-score-card, .audit-kpi { padding:9px 12px; }
+  .audit-score-card .audit-score-num { font-size:26px; }
+  .audit-kpi .kpi-val { font-size:19px; }
   .inline-controls,
   #inspector-form .inline-controls,
   .inline-controls.three-col,
@@ -3844,4 +3849,60 @@ body.studio-active:not(.hero-expanded) .hero-cta-group #btn-demo-audit { display
 }
 
 /* Leave room for the fixed header when opening the checker from a guide. */
-#auditor:target, #auditor-view { scroll-margin-top: 94px; }
+#auditor:target, #auditor-view, .workspace-toolbar { scroll-margin-top: 94px; }
+.repair-tip {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 11px 14px;
+  background: var(--sage-soft);
+  color: var(--sage-text);
+  border-radius: var(--radius-sm);
+  border-inline-start: 4px solid var(--sage);
+  font-size: 13px;
+  scroll-margin-block-start: 92px;
+}
+.repair-tip .btn { flex: 0 0 auto; }
+@media (max-width: 580px) {
+  .repair-tip { flex-wrap:wrap; gap:7px; }
+  .repair-tip .btn, .link-editor .btn, .audit-row-actions .btn { min-height:40px; }
+  .link-editor .link-fields input, .link-editor .link-fields select { font-size:16px; }
+}
+/* Edit the destination of an imported link without changing the source PDF. */
+.link-editor {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  font-size: 13px;
+  min-width: 0;
+  scroll-margin-block-start: 100px;
+}
+.link-editor summary { cursor: pointer; font-weight: 700; padding: 12px 14px; }
+.link-editor #edit-count { color: var(--sage-text); }
+.link-edit-content { padding: 2px 14px 14px; display: grid; gap: 12px; }
+.link-fields { display: grid; grid-template-columns: minmax(75px, 1fr) minmax(100px, 2.4fr) minmax(88px, 1fr); gap: 10px; }
+.link-fields label { min-width: 0; font-size: 12px; font-weight: 650; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; }
+.link-fields input, .link-fields select {
+  font: inherit; font-size: 14px; font-weight: 500; width: 100%; min-width: 0; height: 40px;
+  color: var(--text); background: var(--surface); padding: 7px; border: 1px solid var(--border); border-radius: 6px;
+}
+.link-fields input[aria-invalid="true"] { border-color: var(--danger); }
+.link-edit-actions, .audit-row-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.audit-row-actions { justify-content: flex-end; flex-shrink: 0; }
+.link-edit-content p.hint { margin: 0; line-height: 1.5; }
+#edit-log:empty, #edit-status:empty { display: none; }
+#edit-status { color: var(--sage-text); font-weight: 650; }
+#edit-status.issue { color: var(--danger); }
+#edit-log { display: grid; gap: 6px; max-height: 145px; overflow-y: auto; }
+#edit-log button { text-align: left; white-space: normal; justify-content: flex-start; }
+.audit-row > :first-child { min-width: 0; overflow-wrap: anywhere; }
+.mini-pill.is-warn { background:var(--warn-soft); color:var(--warn); }
+@media (max-width: 640px) {
+  .link-fields { grid-template-columns: 1fr 1fr; }
+  .link-fields label:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+  .link-fields input, .link-fields select { font-size: 16px; }
+  .audit-row { flex-direction: column; align-items: stretch; }
+  .audit-row-actions { justify-content: flex-start; }
+  .audit-row-actions .btn, .link-edit-actions .btn { min-height: 38px; }
+}

@@ -7,6 +7,7 @@ import {
   FREE_LIMITS,
   MIN_TOUCH_TARGET_PT,
   auditDocument,
+  composePdfPages,
   buildMergedLinkedPdf,
   checkExportEntitlement,
   exportLayoutPresetJson,
@@ -20,6 +21,7 @@ import {
   verifyLicenseKey,
 } from "./core.js";
 import { SAMPLES, decodeSampleBytes } from "./samples_bundle.js";
+import { previewFor, forgetPreview } from "./pdf-preview.js";
 
 const STORAGE_LICENSE_KEY = "tablinkpdf_license_key_v1";
 const STORAGE_THEME_KEY = "tablinkpdf_theme_v1";
@@ -228,6 +230,7 @@ function createHistorySnapshot(label = "Edit") {
   return {
     label,
     hotspots: cloneHotspots(state.hotspots),
+    linkEdits: new Map(state.sources.map(src => [src.id, new Map(src.linkEdits)])),
     selectedHotspotId: state.selectedHotspotId,
   };
 }
@@ -270,9 +273,11 @@ function performUndo() {
   state.history.redoStack.push(createHistorySnapshot(prev.label));
   state.hotspots = cloneHotspots(prev.hotspots);
   state.selectedHotspotId = prev.selectedHotspotId;
-  refreshAllViews();
+  for (const src of state.sources) src.linkEdits = new Map(prev.linkEdits.get(src.id));
+  el.exportFeedback.textContent = "";
+  rebuildMergedPages();
   refreshHistoryButtons();
-  showToast(`Undone: ${prev.label} (${state.hotspots.length} rules)`, 2200);
+  showToast(`Undone: ${prev.label}`, 2200);
 }
 
 function performRedo() {
@@ -281,9 +286,11 @@ function performRedo() {
   state.history.undoStack.push(createHistorySnapshot(next.label));
   state.hotspots = cloneHotspots(next.hotspots);
   state.selectedHotspotId = next.selectedHotspotId;
-  refreshAllViews();
+  for (const src of state.sources) src.linkEdits = new Map(next.linkEdits.get(src.id));
+  el.exportFeedback.textContent = "";
+  rebuildMergedPages();
   refreshHistoryButtons();
-  showToast(`Redone: ${next.label} (${state.hotspots.length} rules)`, 2200);
+  showToast(`Redone: ${next.label}`, 2200);
 }
 
 function countSidebarTabs() {
@@ -315,6 +322,10 @@ function drawRoundedRectPath(c, x, y, w, h, r) {
 // Document Management & Merging State
 // ============================================================================
 
+function countLabel(n, noun) {
+  return n + " " + noun + (n === 1 ? "" : "s");
+}
+
 function syncStudioActiveChrome() {
   const hasDoc = state.mergedPages.length > 0;
   document.body.classList.toggle("studio-active", hasDoc);
@@ -336,32 +347,29 @@ function syncStudioActiveChrome() {
     const totalLinks = countTotalLinksToWrite();
     const smallCount = state.lastAudit?.smallTouchTargets?.length || 0;
     const brokenCount = state.lastAudit?.brokenLinks?.length || 0;
+    const overlapCount = state.lastAudit?.overlappingLinks?.length || 0;
     const statusBadge =
       brokenCount > 0
-        ? `${brokenCount} broken link(s) detected`
+        ? countLabel(brokenCount, "broken link")
+        : overlapCount > 0
+        ? "overlapping tap areas"
         : smallCount > 0
-        ? `${smallCount} tiny target(s) <36pt`
+        ? countLabel(smallCount, "target") + " below 36 pt"
         : `all targets ≥36 pt`;
     el.heroActiveSummaryText.textContent =
-      (state.demo ? "Example" : "Your planner") + " · " + totalPages + " pages · " +
-      (state.lastAudit?.totalLinks || totalLinks ? (state.lastAudit?.totalLinks || totalLinks) + " links · " + statusBadge : "No links detected");
+      (state.demo ? "Example" : "Your planner") + " · " + countLabel(totalPages, "page") + " · " +
+      (state.lastAudit?.totalLinks || totalLinks ? countLabel(state.lastAudit?.totalLinks || totalLinks, "link") + " · " + statusBadge : "No links detected");
   }
 }
 
 function rebuildMergedPages() {
-  const merged = [];
-  for (const src of state.sources) {
-    const sourceOffset = merged.length;
-    for (const page of src.parsed.pages) {
-      merged.push({
-        ...page,
-        globalPageNumber: merged.length + 1,
-        existingLinks: page.existingLinks.map(link => Number.isInteger(link.targetPageIndex)
-          ? {...link, targetPageIndex: link.targetPageIndex + sourceOffset} : link),
-        sourceName: src.name,
-        _previewCache: null,
-      });
-    }
+  const merged = composePdfPages(state.sources);
+  // Keep the selected link attached to its source if files change order.
+  const selected = state.mergedPages[repair.page.valueAsNumber - 1];
+  if (repair.panel.open && selected) {
+    const updated = merged.find(p => p.sourceId === selected.sourceId && p.sourcePageIndex === selected.sourcePageIndex);
+    if (updated) repair.page.value = String(updated.globalPageNumber);
+    else repair.panel.open = false;
   }
   state.mergedPages = merged;
   if (state.currentPage > merged.length) {
@@ -385,9 +393,16 @@ function rebuildMergedPages() {
 }
 
 function resetProject(demo) {
+  forgetPreview();
+  state.located = null;
+  document.getElementById("located-link").hidden = true;
   state.demo = demo;
   el.optStripLinks.checked = false;
   el.auditIncludeExisting.checked = true;
+  repair.panel.open = false;
+  repair.page.value = "1";
+  repair.link.replaceChildren();
+  repair.log.replaceChildren();
   state.sources = [];
   state.mergedPages = [];
   state.currentPage = 1;
@@ -414,7 +429,7 @@ let sourceSequence = 0;
 function readPdfSource(name, bytes) {
   const parsed = parsePdf(bytes, name);
   if (!parsed.pages.length) throw new Error("This PDF has no readable pages.");
-  return { id: "pdf-" + (++sourceSequence), name, bytes, parsed };
+  return { id: "pdf-" + (++sourceSequence), name, bytes, parsed, linkEdits:new Map() };
 }
 
 function appendPdfBytes(name, bytes) {
@@ -447,7 +462,7 @@ async function handleUploadedFiles(fileList) {
     state.sources.push(...incoming);
     rebuildMergedPages();
     if (previousDemo) setMode(previousDemo === "audit" ? "auditor" : "editor");
-    if (state.mode === "auditor") el.auditorView.scrollIntoView({block:"start"});
+    if (state.mode === "auditor") document.querySelector(".workspace-toolbar").scrollIntoView({block:"start"});
     const count = state.mergedPages.length;
     showToast((previousDemo ? "Example removed. " : "") + count + (count === 1 ? " page" : " pages") +
       " opened on your device." + (failed ? " Unreadable PDFs skipped: " + failed : ""));
@@ -525,7 +540,7 @@ function loadBrokenLinkAuditDemo() {
     state.currentPage = 1;
     rebuildMergedPages();
     setMode("auditor");
-    showToast("Audit complete: detected 3 broken links, 1 tiny (<36pt) target & 1 rotated page alignment!");
+    window.scrollTo({top:0, behavior:"instant"});
   } catch (err) {
     showToast(`Audit demo error: ${err.message}`, 5000);
   }
@@ -635,16 +650,17 @@ function renderCanvas() {
   const hasPages = state.mergedPages.length > 0;
   el.canvasEmptyOverlay.classList.toggle("hidden", hasPages);
   if (!hasPages) {
+    forgetPreview();
     ctx.clearRect(0, 0, el.canvas.width, el.canvas.height);
     el.ipadPageMeta.textContent = "Ready for PDF";
     return;
   }
+  if (state.mode === "auditor") return;
 
   const page = state.mergedPages[state.currentPage - 1];
-  const baseWidth = 990;
   const aspect = page.visualHeight / Math.max(1, page.visualWidth);
-  const canvasW = baseWidth;
-  const canvasH = Math.round(baseWidth * aspect);
+  const canvasW = Math.max(1, Math.min(990, Math.floor(8192 / aspect)));
+  const canvasH = Math.max(1, Math.min(8192, Math.round(canvasW * aspect)));
 
   if (el.canvas.width !== canvasW || el.canvas.height !== canvasH) {
     el.canvas.width = canvasW;
@@ -657,14 +673,20 @@ function renderCanvas() {
   ctx.fillStyle = "#FFFEFC";
   ctx.fillRect(0, 0, canvasW, canvasH);
 
-  // 2. Render actual PDF content stream commands
-  if (!page._previewCache) {
+  // 2. The built-in examples use simple vector commands. For imported pages
+  // show the original artwork, including images, underneath our link overlay.
+  const raster = state.demo ? null : previewFor(
+    state.sources[page.sourceIdx], page.sourcePageIndex, canvasW, canvasH, renderCanvas
+  );
+  el.canvas.dataset.preview = raster?.state || "sample";
+  if ((!raster || raster.state === "simplified") && !page._previewCache) {
     page._previewCache = extractPreviewCommands(page);
   }
-  const { commands } = page._previewCache;
+  const commands = page._previewCache?.commands || [];
 
-  if (commands.length < 3) {
-    // Fallback architectural stationery grid for image-only external Canva PDFs
+  if (raster?.canvas) {
+    ctx.drawImage(raster.canvas, 0, 0);
+  } else if (raster?.state === "rendering" || !commands.length) {
     ctx.fillStyle = "#FAF6F0";
     ctx.fillRect(0, 0, canvasW, canvasH);
     ctx.strokeStyle = "#E8DFD5";
@@ -687,7 +709,7 @@ function renderCanvas() {
     ctx.font = "13px -apple-system, BlinkMacSystemFont, sans-serif";
     ctx.fillStyle = "#6E5F55";
     ctx.fillText(
-      `Visual Size: ${Math.round(page.visualWidth)} × ${Math.round(page.visualHeight)} pt · Full original PDF graphics preserved losslessly on export.`,
+      raster?.state === "rendering" ? "Rendering on your device…" : "Artwork unavailable. Check this page in the exported PDF.",
       36,
       78
     );
@@ -736,6 +758,13 @@ function renderCanvas() {
   }
 
   // 3. Draw Existing PDF Links (dashed Warm Papeterie overlay)
+  const notice = document.getElementById("located-link");
+  if (state.located && (!page.existingLinks.includes(state.located) || el.optStripLinks.checked)) state.located = null;
+  notice.hidden = !state.located;
+  if (state.located) {
+    document.getElementById("located-label").textContent =
+      "Page " + state.currentPage + " · Link " + (state.located.originalIndex + 1) + " · " + originalLabel(state.located);
+  }
   if (page.existingLinks.length > 0 && (!el.optStripLinks.checked)) {
     for (const link of page.existingLinks) {
       const rx = link.visualRect.x * canvasW;
@@ -751,6 +780,19 @@ function renderCanvas() {
       ctx.strokeRect(rx, ry, rw, rh);
       ctx.restore();
     }
+  }
+
+  if (state.located) {
+    const r = state.located.visualRect;
+    const box = [r.x*canvasW,r.y*canvasH,r.w*canvasW,r.h*canvasH];
+    ctx.save();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(...box);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = "#132b56";
+    ctx.strokeRect(...box);
+    ctx.restore();
   }
 
   // 4. Draw Studio Hotspots active on current page (Warm Papeterie CI + Live Heatmap)
@@ -880,9 +922,10 @@ function renderCanvas() {
   }
 
   // Update metadata labels
-  el.ipadPageMeta.textContent = `Page ${state.currentPage}/${state.mergedPages.length} · ${page.sourceName}`;
+  el.ipadPageMeta.textContent = (raster?.state === "simplified" ? "Simplified preview · " : "") +
+    `Page ${state.currentPage}/${state.mergedPages.length} · ${page.sourceName}`;
   el.pageGeometryMeta.textContent =
-    `${Math.round(page.visualWidth)}×${Math.round(page.visualHeight)}pt · Rotation ${page.rotate}° · Auto-Normalized`;
+    `${Math.round(page.visualWidth)}×${Math.round(page.visualHeight)}pt · Rotation ${page.rotate}°`;
 }
 
 // ============================================================================
@@ -949,7 +992,7 @@ function updateDragHud(hsOrRect, pos) {
   const hPt = hsOrRect.h * page.visualHeight;
   const ok = wPt >= MIN_TOUCH_TARGET_PT && hPt >= MIN_TOUCH_TARGET_PT;
   el.canvasDragHud.textContent = ok
-    ? `${wPt.toFixed(0)} × ${hPt.toFixed(0)} pt · ✓ ≥36pt Touch Safe`
+    ? `${wPt.toFixed(0)} × ${hPt.toFixed(0)} pt · ✓ ≥36 pt`
     : `${wPt.toFixed(0)} × ${hPt.toFixed(0)} pt · ⚠ <36pt (Enlarge)`;
   el.canvasDragHud.style.left = `${Math.max(8, Math.min(el.canvasWrap.clientWidth - 220, pos.clientX + 14))}px`;
   el.canvasDragHud.style.top = `${Math.max(8, pos.clientY - 34)}px`;
@@ -1038,7 +1081,7 @@ el.canvas.addEventListener("pointermove", (evt) => {
   }
 
   if (hit) {
-    el.canvas.style.cursor = state.mode === "simulator" ? "pointer" : "grab";
+    el.canvas.style.cursor = state.mode === "simulator" || hit.kind === "existing" ? "pointer" : "grab";
     if (hit.kind === "hotspot") {
       const page = state.mergedPages[state.currentPage - 1];
       const wPt = (hit.item.w * page.visualWidth).toFixed(0);
@@ -1046,10 +1089,10 @@ el.canvas.addEventListener("pointermove", (evt) => {
       const safe = Number(wPt) >= MIN_TOUCH_TARGET_PT && Number(hPt) >= MIN_TOUCH_TARGET_PT;
       el.canvasTooltip.textContent = `${hit.item.label} → Page ${hit.item.targetPage} · ${wPt}×${hPt}pt ${safe ? "✓ ≥36pt" : "⚠ <36pt"}`;
     } else if (hit.item.isBroken) {
-      el.canvasTooltip.textContent = `BROKEN LINK: ${hit.item.brokenReason}`;
+      el.canvasTooltip.textContent = "Link " + (hit.item.originalIndex + 1) + " · " + hit.item.brokenReason;
     } else {
-      el.canvasTooltip.textContent = Number.isInteger(hit.item.targetPageIndex)
-        ? `Existing PDF Link → Page ${hit.item.targetPageIndex + 1}` : "External or reader link · preview only";
+      el.canvasTooltip.textContent = "Link " + (hit.item.originalIndex + 1) + " · " + originalLabel(hit.item) +
+        (state.mode === "editor" ? " · Click to edit" : "");
     }
     el.canvasTooltip.style.left = `${Math.max(8, Math.min(el.canvasWrap.clientWidth - 235, pos.clientX + 12))}px`;
     el.canvasTooltip.style.top = `${Math.max(8, pos.clientY - 30)}px`;
@@ -1069,7 +1112,8 @@ el.canvas.addEventListener("pointerleave", () => {
 });
 
 el.canvas.addEventListener("pointerdown", (evt) => {
-  if (!state.mergedPages.length) return;
+  if (!state.mergedPages.length || evt.button !== 0 || !evt.isPrimary) return;
+  el.canvasTooltip.classList.add("hidden");
   const pos = getNormalizedCanvasPos(evt);
 
   // Editor Mode: Check corner resize handles first
@@ -1143,6 +1187,11 @@ el.canvas.addEventListener("pointerdown", (evt) => {
   }
 
   // Editor Mode: Select/Move existing link or Draw new box
+  if (hit?.kind === "existing" && !state.drawMode) {
+    evt.preventDefault();
+    openOriginal(hit.item.originalIndex);
+    return;
+  }
   if (hit && hit.kind === "hotspot" && !state.drawMode) {
     const actual = state.hotspots.find((h) => h.id === hit.item.id);
     if (actual) {
@@ -1301,7 +1350,9 @@ function refreshFileList() {
     btnDel.textContent = "✕";
     btnDel.title = "Remove PDF";
     btnDel.addEventListener("click", () => {
+      forgetPreview();
       state.sources.splice(idx, 1);
+      clearHistory();
       rebuildMergedPages();
       if (!state.sources.length) setMode("editor");
     });
@@ -1362,7 +1413,7 @@ function refreshInspector() {
   const hPt = hs.h * page.visualHeight;
   const ok = wPt >= MIN_TOUCH_TARGET_PT && hPt >= MIN_TOUCH_TARGET_PT;
   el.inpPtReadout.innerHTML = ok
-    ? `Size: ${wPt.toFixed(1)} × ${hPt.toFixed(1)} pt · <strong class="ok-text">GoodNotes Touch OK (≥36pt)</strong>`
+    ? `Size: ${wPt.toFixed(1)} × ${hPt.toFixed(1)} pt · <strong class="ok-text">Meets the 36 pt guideline</strong>`
     : `Size: ${wPt.toFixed(1)} × ${hPt.toFixed(1)} pt · <strong class="warn-text">Below 36pt iPad minimum!</strong>`;
 
   if (el.btnApplyAllPages) {
@@ -1385,7 +1436,7 @@ function updateSafetyMeter(report) {
     el.safetyMeterBar?.setAttribute("aria-valuenow", "0");
     el.safetyMeterDetail.textContent = "Load a planner to audit Apple Pencil & finger tap zones.";
     if (el.ipadTouchBadge) {
-      el.ipadTouchBadge.textContent = "≥ 36pt Touch Safe";
+      el.ipadTouchBadge.textContent = "36 pt guideline";
       el.ipadTouchBadge.classList.remove("is-warn");
     }
     return;
@@ -1405,9 +1456,9 @@ function updateSafetyMeter(report) {
   el.safetyMeterFill.className = `safety-meter-fill ${levelClass}`.trim();
 
   if (small === 0) {
-    el.safetyMeterDetail.textContent = `${safe.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} links meet our 36 pt size guideline.`;
+    el.safetyMeterDetail.textContent = total === 1 ? "This link meets the 36 pt guideline." : `${safe.toLocaleString("en-US")} / ${total.toLocaleString("en-US")} links meet our 36 pt size guideline.`;
   } else {
-    el.safetyMeterDetail.textContent = `${safe}/${total} safe · ${small} target(s) below 36pt — drag a corner handle to enlarge.`;
+    el.safetyMeterDetail.textContent = countLabel(small, "target") + " below 36 pt. Check the tap area on your device.";
   }
 
   if (el.ipadTouchBadge) {
@@ -1420,6 +1471,201 @@ function updateSafetyMeter(report) {
     }
   }
 }
+
+// Link edits are scoped to this project. The parser's original annotation is
+// the key, so identical file names and reordered sources cannot collide.
+const repair = {
+  panel: document.getElementById("link-editor"),
+  count: document.getElementById("edit-count"),
+  page: document.getElementById("edit-page"),
+  link: document.getElementById("edit-link"),
+  dest: document.getElementById("edit-destination"),
+  status: document.getElementById("edit-status"),
+  scope: document.getElementById("audit-scope"),
+  log: document.getElementById("edit-log"),
+  apply: document.getElementById("edit-apply"),
+  remove: document.getElementById("edit-remove"),
+  restore: document.getElementById("edit-restore"),
+};
+
+function updateFeedback(text = "", issue = false) {
+  repair.status.textContent = text;
+  repair.status.classList.toggle("issue", issue);
+}
+
+// An original annotation keeps its number even when a sibling is removed.
+// This lets the user locate the exact rectangle in an overlapping pair.
+function inspectOriginal(number, index, mode = "editor") {
+  const page = state.mergedPages[number - 1];
+  const link = page?.originalLinks[index];
+  if (!link || link.removed || el.optStripLinks.checked) return;
+  state.currentPage = number;
+  state.selectedHotspotId = null;
+  state.located = link;
+  refreshPageSelect();
+  refreshInspector();
+  setMode(mode);
+  document.getElementById("located-link").scrollIntoView({block:"start"});
+  document.getElementById("located-edit").focus({preventScroll:true});
+}
+
+function openOriginal(index) {
+  el.auditIncludeExisting.checked = true;
+  setMode("auditor");
+  editOriginal(state.currentPage, index);
+}
+
+const tutorial = document.getElementById("repair-tutorial");
+const tutorialAction = document.getElementById("tutorial-action");
+const tutorialText = document.getElementById("tutorial-text");
+function repairLesson(visible) {
+  tutorial.hidden = state.demo !== "audit" || !visible;
+  if (tutorial.hidden) return;
+  const example = state.mergedPages[0]?.originalLinks[1];
+  if (!example) {tutorial.hidden = true;return;}
+  const ready = example.targetPageIndex === 3 && !example.removed;
+  tutorialAction.textContent = ready ? "Test Notes" : "Try link 2";
+  tutorialText.textContent = ready
+    ? "Notes now points to page 4. Tap the outlined box in the preview to check it."
+    : "The Notes button on page 1 should open page 4. Choose link 2, enter 4 and select Set destination.";
+}
+tutorialAction.addEventListener("click", () => {
+  const link = state.mergedPages[0]?.originalLinks[1];
+  if (link?.targetPageIndex === 3 && !link.removed) inspectOriginal(1,1,"simulator");
+  else {
+    editOriginal(1,1);
+    repair.dest.focus({preventScroll:true});
+  }
+});
+document.getElementById("located-edit").addEventListener("click", () => {
+  if (state.located) openOriginal(state.located.originalIndex);
+});
+document.getElementById("edit-locate").addEventListener("click", () => {
+  inspectOriginal(repair.page.valueAsNumber, repair.link.selectedIndex);
+});
+
+
+function originalLabel(link) {
+  if (link.removed) return "Removed";
+  if (link.isBroken) return "Missing destination";
+  if (Number.isInteger(link.targetPageIndex)) return "Page " + (link.targetPageIndex + 1);
+  return link.kind === "uri" ? "External link" : "Reader action";
+}
+
+function chooseOriginal() {
+  const page = state.mergedPages[repair.page.valueAsNumber - 1];
+  const link = page?.originalLinks[repair.link.selectedIndex];
+  repair.dest.value = link && !link.removed && Number.isInteger(link.targetPageIndex) ? String(link.targetPageIndex + 1) : "";
+  repair.dest.removeAttribute("aria-invalid");
+  repair.apply.disabled = repair.dest.disabled = !link;
+  document.getElementById("edit-locate").disabled = !link || link.removed;
+  repair.remove.disabled = !link || link.removed;
+  repair.restore.disabled = !link || !(link.removed || link.retargeted);
+  if (!page) updateFeedback("Choose a page from 1 to " + state.mergedPages.length + ".", true);
+  else if (!link) updateFeedback("This page has no original links. Choose another page.");
+  else if (link.removed) updateFeedback("This link will be left out. Set a destination to add it back or restore the original.");
+  else if (link.isBroken) updateFeedback("Choose a new destination or remove this link from the copy.", true);
+  else if (link.kind !== "internal") updateFeedback("Setting a page will replace the original " + originalLabel(link).toLowerCase() + ".");
+  else updateFeedback();
+}
+
+function listOriginals(index = 0) {
+  const page = state.mergedPages[repair.page.valueAsNumber - 1];
+  const links = page?.originalLinks || [];
+  repair.page.setAttribute("aria-invalid", String(!page));
+  repair.link.replaceChildren();
+  for (const link of links) {
+    const option = new Option((link.originalIndex + 1) + " · " + originalLabel(link), String(link.originalIndex));
+    repair.link.appendChild(option);
+  }
+  repair.link.disabled = !links.length;
+  if (links.length) repair.link.selectedIndex = links[index] ? index : 0;
+  chooseOriginal();
+}
+
+function editOriginal(pageNumber, index) {
+  repair.panel.open = true;
+  repair.page.value = String(pageNumber);
+  listOriginals(index);
+  repair.panel.scrollIntoView({block:"nearest"});
+  repair.link.focus({preventScroll:true});
+}
+
+function renderRepairs() {
+  const hasLinks = state.mergedPages.some(page => page.originalLinks.length);
+  const strip = el.optStripLinks.checked;
+  const show = hasLinks && !strip && el.auditIncludeExisting.checked;
+  repairLesson(show);
+  repair.panel.classList.toggle("hidden", !show);
+  repair.scope.classList.toggle("hidden", !hasLinks || show);
+  repair.scope.textContent = strip
+    ? "Export is set to remove all original links, including repairs. Turn that option off to keep or edit them."
+    : "Only new studio links are checked. Enable original links above to see and edit them.";
+  el.auditIncludeExisting.disabled = strip;
+  if (!show) return;
+  const total = String(state.mergedPages.length);
+  repair.page.max = repair.dest.max = total;
+  if (!repair.panel.open || !state.mergedPages[repair.page.valueAsNumber - 1]) {
+    const current = state.mergedPages[state.currentPage - 1];
+    repair.page.value = String(current?.originalLinks.length ? state.currentPage :
+      state.mergedPages.find(p => p.originalLinks.length).globalPageNumber);
+  }
+  listOriginals(repair.link.selectedIndex);
+  repair.log.replaceChildren();
+  let changes = 0;
+  for (const page of state.mergedPages) {
+    for (const link of page.originalLinks) {
+      if (!link.removed && !link.retargeted) continue;
+      changes++;
+      const row = document.createElement("button");
+      row.type = "button";
+      row.className = "btn btn-outline btn-sm";
+      row.textContent = `Page ${page.globalPageNumber} · link ${link.originalIndex + 1} → ${originalLabel(link)}`;
+      row.addEventListener("click", () => editOriginal(page.globalPageNumber, link.originalIndex));
+      repair.log.appendChild(row);
+    }
+  }
+  repair.count.textContent = changes ? " · " + changes + (changes === 1 ? " edit" : " edits") : "";
+}
+
+function changeOriginal(action) {
+  const page = state.mergedPages[repair.page.valueAsNumber - 1];
+  const index = repair.link.selectedIndex;
+  const link = page?.originalLinks[index];
+  if (!link || el.optStripLinks.checked || !el.auditIncludeExisting.checked) return;
+  const src = state.sources[page.sourceIdx];
+  const raw = src.parsed.pages[page.sourcePageIndex].existingLinks[index];
+  const next = state.mergedPages[repair.dest.valueAsNumber - 1];
+  if (action === "apply" && (!next || !repair.dest.validity.valid)) {
+    repair.dest.setAttribute("aria-invalid","true");
+    repair.dest.focus();
+    updateFeedback("Enter a page number from 1 to " + state.mergedPages.length + ".", true);
+    return;
+  }
+  pushUndoSnapshot(action === "remove" ? "Remove original link" : action === "restore" ? "Restore original link" : "Change link destination");
+  if (action === "restore") src.linkEdits.delete(raw);
+  else if (action === "remove") src.linkEdits.set(raw, null);
+  else src.linkEdits.set(raw, {sourceId:state.sources[next.sourceIdx].id, pageIndex:next.sourcePageIndex});
+  el.exportFeedback.textContent = "";
+  rebuildMergedPages();
+  const result = action === "remove" ? "removed from the copy" : action === "restore" ? "restored" :
+    "now goes to page " + next.globalPageNumber;
+  updateFeedback("Link " + (index + 1) + " on page " + page.globalPageNumber + " " + result + ".");
+}
+
+repair.link.addEventListener("change", chooseOriginal);
+repair.page.addEventListener("input", () => listOriginals());
+repair.dest.addEventListener("input", () => {
+  repair.dest.removeAttribute("aria-invalid");
+  updateFeedback();
+});
+repair.dest.addEventListener("keydown", event => {
+  if (event.key === "Enter") { event.preventDefault(); changeOriginal("apply"); }
+});
+for (const name of ["apply","remove","restore"]) {
+  repair[name].addEventListener("click",() => changeOriginal(name));
+}
+
 
 function refreshAuditAndStats() {
   const totalPages = state.mergedPages.length;
@@ -1437,8 +1683,13 @@ function refreshAuditAndStats() {
     ? `${state.license.planLabel} · Active`
     : "Free Plan · Unlock Pro";
 
+  renderRepairs();
   if (!totalPages) {
     state.lastAudit = null;
+    el.auditScoreNum.textContent = "–";
+    el.auditScoreNum.className = "audit-score-num";
+    for (const kpi of [el.auditKpiLinks, el.auditKpiBroken, el.auditKpiSmall, el.auditKpiGeo]) kpi.textContent = "0";
+    el.auditIssuesList.textContent = "Open a PDF or try the broken-link example to check the destinations.";
     el.badgeAuditPill.textContent = "";
     el.badgeAuditPill.className = "mini-pill hidden";
     updateSafetyMeter(null);
@@ -1447,20 +1698,20 @@ function refreshAuditAndStats() {
   }
 
   const report = auditDocument(state.mergedPages, state.hotspots, {
-    includeExisting: el.auditIncludeExisting.checked,
+    includeExisting: el.auditIncludeExisting.checked && !el.optStripLinks.checked,
   });
   state.lastAudit = report;
 
   updateSafetyMeter(report);
   syncStudioActiveChrome();
 
-  el.badgeAuditPill.textContent = `${report.healthScore}`;
-  el.badgeAuditPill.className = `mini-pill ${report.brokenLinks.length > 0 ? "is-bad" : "is-good"}`;
+  el.badgeAuditPill.textContent = report.totalLinks ? `${report.healthScore}` : "–";
+  el.badgeAuditPill.className = `mini-pill ${report.brokenLinks.length > 0 ? "is-bad" : !report.totalLinks ? "" : report.passed ? "is-good" : "is-warn"}`;
 
   // Update Auditor Panel UI
-  el.auditScoreNum.textContent = `${report.healthScore}/100`;
+  el.auditScoreNum.textContent = report.totalLinks ? `${report.healthScore}/100` : "–";
   el.auditScoreNum.className = `audit-score-num ${
-    report.healthScore < 70 ? "is-bad" : report.healthScore < 95 ? "is-warn" : ""
+    report.healthScore < 70 ? "is-bad" : !report.passed ? "is-warn" : ""
   }`;
   el.auditKpiLinks.textContent = String(report.totalLinks);
   el.auditKpiBroken.textContent = String(report.brokenLinks.length);
@@ -1469,7 +1720,7 @@ function refreshAuditAndStats() {
 
   el.auditIssuesList.innerHTML = "";
 
-  const appendRow = (severity, title, desc, jumpPage) => {
+  const appendRow = (severity, title, desc, jumpPage, indices = []) => {
     const row = document.createElement("div");
     row.className = `audit-row ${severity}`;
     const left = document.createElement("div");
@@ -1483,6 +1734,17 @@ function refreshAuditAndStats() {
     row.appendChild(left);
 
     if (jumpPage) {
+      const controls = document.createElement("div");
+      controls.className = "audit-row-actions";
+      for (const idx of indices.filter(Number.isInteger)) {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn btn-secondary btn-sm";
+        edit.textContent = "Edit link " + (idx + 1);
+        edit.setAttribute("aria-label", edit.textContent + " on page " + jumpPage);
+        edit.addEventListener("click", () => editOriginal(jumpPage, idx));
+        controls.appendChild(edit);
+      }
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn btn-outline btn-sm";
@@ -1493,22 +1755,24 @@ function refreshAuditAndStats() {
         refreshPageSelect();
         renderCanvas();
       });
-      row.appendChild(btn);
+      controls.appendChild(btn);
+      row.appendChild(controls);
     }
     el.auditIssuesList.appendChild(row);
   };
 
   for (const b of report.brokenLinks) {
-    appendRow("is-error", `Broken Link on Page ${b.pageNumber} (${b.label})`, b.reason, b.pageNumber);
+    appendRow("is-error", `Broken Link on Page ${b.pageNumber} (${b.label})`, b.reason, b.pageNumber, [b.originalIndex]);
   }
   for (const s of report.smallTouchTargets) {
-    appendRow("is-warn", `Small iPad Touch Target on Page ${s.pageNumber} (${s.label})`, s.reason, s.pageNumber);
+    appendRow("is-warn", `Small iPad Touch Target on Page ${s.pageNumber} (${s.label})`, s.reason, s.pageNumber, [s.originalIndex]);
   }
   for (const o of report.overlappingLinks) {
-    appendRow("is-warn", `Overlapping Tap Areas on Page ${o.pageNumber}`, o.reason, o.pageNumber);
+    appendRow("is-warn", `Overlapping Tap Areas on Page ${o.pageNumber}`, o.reason, o.pageNumber, o.originalIndices);
   }
+  if (report.overlapLimitReached) appendRow("is-info", "Showing the first 150 overlaps", "Review these pairs and check again for additional overlaps.");
   for (const g of report.geometryNotes) {
-    appendRow("is-info", `Auto-Normalized Page ${g.pageNumber} Geometry`, g.message, g.pageNumber);
+    appendRow("is-info", `Page ${g.pageNumber} orientation`, g.message, g.pageNumber);
   }
 
   if (
@@ -1519,7 +1783,7 @@ function refreshAuditAndStats() {
     appendRow(
       "is-ok",
       report.totalLinks ? "No issues found in the links checked" : "No links found",
-      report.totalLinks ? `Checked ${report.totalLinks} links across ${report.totalPages} pages. Test a few destinations in your reader too.`
+      report.totalLinks ? `Checked ${countLabel(report.totalLinks,"link")} across ${countLabel(report.totalPages,"page")}. Test a few destinations in your reader too.`
         : "Check that the original file includes links or add new ones in the editor.",
       null
     );
@@ -1619,11 +1883,12 @@ function runExport({ freeTestMode = false }) {
 
     downloadBlob(res.bytes, filename, "application/pdf");
 
-    const summary = `Exported ${res.stats.pageCount} pages · ${res.stats.linkCount} links (${res.stats.keptExistingLinks} original) · ${res.stats.outlineCount} bookmarks · ${formatBytes(res.stats.byteLength)} (${elapsedMs} ms)` +
-      (res.stats.strippedExistingLinks ? ` · Removed ${res.stats.strippedExistingLinks} original links by request.` : "") +
-      (res.stats.omittedExistingLinks ? ` · Skipped ${res.stats.omittedExistingLinks} original links to missing pages, broken targets or unsupported actions.` : "");
+    const summary = `Exported ${countLabel(res.stats.pageCount,"page")} · ${countLabel(res.stats.linkCount,"link")} (${res.stats.keptExistingLinks} original) · ${countLabel(res.stats.outlineCount,"bookmark")} · ${formatBytes(res.stats.byteLength)} (${elapsedMs} ms)` +
+      (res.stats.retargetedLinks ? ` · Updated ${countLabel(res.stats.retargetedLinks,"destination")}.` : "") +
+      (res.stats.strippedExistingLinks ? ` · Removed ${countLabel(res.stats.strippedExistingLinks,"original link")} by request.` : "") +
+      (res.stats.omittedExistingLinks ? ` · Skipped ${countLabel(res.stats.omittedExistingLinks,"original link")} with a missing page, broken target or unsupported action.` : "");
     el.exportFeedback.textContent = summary;
-    showToast(summary, 5000);
+    showToast("PDF ready. Test the links in your reader." + (res.stats.omittedExistingLinks ? " Some original links were skipped. See the export details." : ""), 3300);
   } catch (err) {
     el.exportFeedback.textContent = `Export failed: ${err.message}`;
     showToast(`Export failed: ${err.message}`, 5000);
@@ -2013,7 +2278,7 @@ function bindEvents() {
   });
 
   // Export Buttons & Options
-  el.optStripLinks.addEventListener("change", renderCanvas);
+  el.optStripLinks.addEventListener("change", () => { refreshAuditAndStats(); renderCanvas(); });
   el.btnExportFreeTest.addEventListener("click", () => runExport({ freeTestMode: true }));
   el.btnExportFull.addEventListener("click", () => runExport({ freeTestMode: false }));
 

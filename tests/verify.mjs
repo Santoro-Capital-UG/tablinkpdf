@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import {
   FREE_LIMITS,
   auditDocument,
+  composePdfPages,
   buildMergedLinkedPdf,
   checkExportEntitlement,
   exportLayoutPresetJson,
@@ -150,6 +151,7 @@ await test("CSP header enforces strict Zero-Upload (connect-src 'none') & modern
     "styles.css": css,
     "app.js": appJs,
     "core.js": coreJs,
+    "pdf-preview.js":fs.readFileSync(path.join(SITE_DIR,"pdf-preview.js"),"utf8"),
     "samples_bundle.js": bundleJs,
   };
   for (const [fname, content] of Object.entries(siteFiles)) {
@@ -413,6 +415,94 @@ await test("Broken-Link Auditor catches all 3 broken links, 1 tiny (<36pt) touch
   assert.equal(report.passed, false);
   assert.ok(report.healthScore < 50, `Expected low health score, got ${report.healthScore}`);
 });
+
+await test("An imported pair with a shared tap area enters the audit once, with bounded detail", () => {
+  const page = parsedAudit.pages[0];
+  const make = x => ({ ...page.existingLinks[0], visualRect:{x, y:0.1, w:0.2, h:0.2} });
+  const doc = x => [{...page, existingLinks:[make(0), make(x)]}];
+  const overlap = auditDocument(doc(0.06));
+  assert.equal(overlap.totalLinks,2);
+  assert.equal(overlap.passed,false);
+  assert.equal(overlap.overlappingLinks.length,1);
+  assert.deepEqual(overlap.overlappingLinks[0].originalIndices,[0,1]);
+  assert.equal(overlap.overlappingLinks[0].overlapPct,70);
+  assert.equal(overlap.healthScore,95);
+  assert.equal(auditDocument(doc(.13)).overlappingLinks.length,0);
+  assert.equal(auditDocument(doc(.13)).passed,true);
+  assert.equal(auditDocument(doc(.06),[],{includeExisting:false}).passed,false);
+  const stack=auditDocument([{...page,existingLinks:Array.from({length:500},()=>make(.1))}]);
+  assert.equal(stack.overlapLimitReached,true);
+  assert.equal(stack.totalLinks,500);
+  assert.equal(stack.overlappingLinks.length,150);
+});
+
+await test("Individual link changes follow their files, survive a round trip and never modify the original", () => {
+  // Same filename and even the same parsed input. Edits belong to the instance.
+  const source = id => ({id, name:"planner.pdf", bytes:auditDisk, parsed:parsedAudit, linkEdits:new Map()});
+  const a=source("a"), b=source("b");
+  const raw=parsedAudit.pages[0].existingLinks;
+  const snapshot=JSON.stringify(raw);
+  const target={sourceId:"b",pageIndex:2};
+  a.linkEdits.set(raw[1],target);
+  a.linkEdits.set(raw[0],null);
+  const pages=composePdfPages([a,b]);
+  assert.equal(pages[0].existingLinks.length,3);
+  assert.equal(pages[4].existingLinks.length,4);
+  assert.equal(pages[0].existingLinks[0].targetPageIndex,6);
+  assert.equal(pages[4].existingLinks[1].isBroken,true);
+  assert.equal(auditDocument(pages).brokenLinks.length,5);
+  for (const [sources,index,dest] of [[[a,b],0,6], [[b,a],4,2]]) {
+    const merged=buildMergedLinkedPdf(sources);
+    assert.equal(merged.stats.retargetedLinks,1);
+    assert.equal(merged.stats.omittedExistingLinks,5);
+    assert.equal(merged.stats.strippedExistingLinks,1);
+    const saved=parsePdf(merged.bytes,"copy.pdf").pages;
+    assert.equal(saved[index].existingLinks[0].targetPageIndex,dest);
+    assert.deepEqual(saved[index].existingLinks[0].visualRect,raw[1].visualRect);
+    assert.equal(auditDocument(saved).brokenLinks.length,0);
+  }
+  const short=buildMergedLinkedPdf([a,b],{maxPages:4});
+  assert.equal(short.stats.retargetedLinks,0);
+  assert.equal(short.stats.keptExistingLinks,2);
+  assert.equal(auditDocument(composePdfPages([a])).brokenLinks.length,3);
+  assert.throws(()=>buildMergedLinkedPdf([a]),/Destination removed/);
+  assert.equal(buildMergedLinkedPdf([a],{stripExistingLinks:true}).stats.linkCount,0);
+  assert.throws(()=>composePdfPages([a,source("a")]),/unique/);
+  a.linkEdits.clear();
+  assert.equal(composePdfPages([a])[0].existingLinks.length,4);
+  assert.equal(JSON.stringify(raw),snapshot);
+});
+
+await test("Content streams decode ASCII85 and hex before Flate, with a fallback for invalid previews", () => {
+  function onePage(filters,data) {
+    // All parts and stream bytes are ASCII, so offsets equal string lengths.
+    let pdf="%PDF-1.6\n", xref="0000000000 65535 f \n";
+    const objects=["<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Count 1 /Kids [3 0 R] >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 500] /Contents 4 0 R >>",
+      `<< /Filter ${filters} /Length ${data.length} >>\nstream\n${data}\nendstream`];
+    for(const [index,content] of objects.entries()){
+      xref += String(pdf.length).padStart(10,"0")+" 00000 n \n";
+      pdf+=`${index+1} 0 obj\n${content}\nendobj\n`;
+    }
+    pdf+=`xref\n0 5\n${xref}trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n${pdf.length}\n%%EOF\n`;
+    return parsePdf(new Uint8Array(Buffer.from(pdf,"ascii")),"one.pdf").pages[0];
+  }
+  const a85="Garg^;:+f)bUZC=W`1Z-0J_6Z#g#t`%06H)A-QQ~>";
+  const hex=Buffer.from("BT (January 2027) Tj ET").toString("hex");
+  const compressed=zlib.deflateSync("BT (January 2027) Tj ET").toString("hex");
+  for (const page of [onePage("[/ASCII85Decode /FlateDecode]",a85),
+    onePage("[/A85 /Fl]","<~"+a85),onePage("/ASCIIHexDecode",hex+">"),
+    onePage("[/AHx /Fl]",compressed+">")]) {
+    assert.ok(extractPreviewCommands(page).text.includes("January 2027"));
+  }
+  assert.deepEqual([...onePage("/A85","z~>").getContentStreamBytes()],[0,0,0,0]);
+  assert.deepEqual([...onePage("/AHx","4 1 F>").getContentStreamBytes()],[65,240]);
+  for(const [filter,bytes] of [["/A85","!~>"],["/A85","uuuuu~>"],["/AHx","1x>"],["/Unknown","x"]]) {
+    assert.equal(extractPreviewCommands(onePage(filter,bytes)).unavailable,true);
+  }
+});
+
 
 // ----------------------------------------------------------------------------
 // 7. Free-Tier Limit Gate & 15-Page / 4-Tab Test Export

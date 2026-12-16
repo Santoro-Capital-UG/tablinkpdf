@@ -566,6 +566,52 @@ function readBigEndianUint(bytes, offset, width) {
   return val;
 }
 
+// Decode filters in the declared order. For example, ReportLab typically
+// wraps the compressed page stream in ASCII85 for a 7-bit safe PDF.
+function decodeAscii85(bytes) {
+  let i = 0, pos = 0, acc = 0, digits = 0;
+  while (i < bytes.length && isWhitespace(bytes[i])) i++;
+  if (bytes[i] === 60 && bytes[i+1] === 126 && bytes[i+2] !== 62) i += 2;
+  let zeros = 0;
+  for (const byte of bytes) if (byte === 122) zeros++;
+  const out = new Uint8Array(bytes.length + zeros * 3);
+  function flush(size) {
+    if (acc > 0xffffffff) throw new Error("ASCII85 group out of range");
+    for (let k = 0; k < size; k++) out[pos++] = acc >>> (24 - 8 * k);
+    acc = digits = 0;
+  }
+  for (; i < bytes.length; i++) {
+    const b = bytes[i];
+    if (isWhitespace(b)) continue;
+    if (b === 126 && bytes[i+1] === 62) break;
+    if (b === 122 && !digits) { flush(4); continue; }
+    if (b < 33 || b > 117) throw new Error("Invalid ASCII85 group");
+    acc = acc * 85 + (b - 33);
+    if (++digits === 5) flush(4);
+  }
+  if (digits === 1) throw new Error("Incomplete ASCII85 group");
+  if (digits) {
+    for (let k = digits; k < 5; k++) acc = acc * 85 + 84;
+    flush(digits - 1);
+  }
+  return out.subarray(0, pos);
+}
+
+function decodeAsciiHex(bytes) {
+  const out = new Uint8Array(Math.ceil(bytes.length / 2));
+  let high = -1, pos = 0;
+  for (const b of bytes) {
+    if (b === 62) break;
+    if (isWhitespace(b)) continue;
+    const d = b >= 48 && b <= 57 ? b - 48 : (b | 32) >= 97 && (b | 32) <= 102 ? (b | 32) - 87 : -1;
+    if (d < 0) throw new Error("Invalid ASCIIHex digit");
+    if (high < 0) high = d;
+    else { out[pos++] = high * 16 + d; high = -1; }
+  }
+  if (high >= 0) out[pos++] = high * 16;
+  return out.subarray(0, pos);
+}
+
 function decodePdfStream(streamObj, resolveFn) {
   if (!streamObj || streamObj.type !== "stream") return new Uint8Array(0);
   let data = streamObj.data;
@@ -585,7 +631,11 @@ function decodePdfStream(streamObj, resolveFn) {
 
   for (let i = 0; i < filters.length; i++) {
     const f = filters[i];
-    if (f === "FlateDecode" || f === "Fl") {
+    if (f === "ASCII85Decode" || f === "A85") {
+      data = decodeAscii85(data);
+    } else if (f === "ASCIIHexDecode" || f === "AHx") {
+      data = decodeAsciiHex(data);
+    } else if (f === "FlateDecode" || f === "Fl") {
       data = inflateZlib(data);
       const p = parmsList[i];
       if (p?.type === "dict") {
@@ -597,6 +647,8 @@ function decodePdfStream(streamObj, resolveFn) {
           data = unfilterPredictor(data, predictor, columns, colors, bpc);
         }
       }
+    } else {
+      throw new Error("Unsupported PDF stream filter");
     }
   }
   return data;
@@ -1215,7 +1267,11 @@ export function parsePdf(inputBytes, sourceName = "document.pdf") {
 // ============================================================================
 
 export function extractPreviewCommands(parsedPage) {
-  const streamBytes = parsedPage.getContentStreamBytes();
+  // Preview and month detection are optional. A damaged or unfamiliar
+  // content stream must not block editing the independent link annotations.
+  let streamBytes;
+  try { streamBytes = parsedPage.getContentStreamBytes(); }
+  catch { return { commands: [], text: "", unavailable: true }; }
   const commands = [];
   const extractedTexts = [];
   if (!streamBytes || streamBytes.length === 0) {
@@ -1510,6 +1566,45 @@ export function resolveHotspotsForPage(hotspots, pageNumber, totalPages, maxTabs
   return result;
 }
 
+// An edit belongs to one parsed annotation in one source. A repaired link
+// follows a source ID and local page through reordering. No changes are made
+// to the original page dictionaries or to the source file on disk.
+export function composePdfPages(sources) {
+  const starts = new Map();
+  let start = 0;
+  for (const src of sources) {
+    if (src.id != null) {
+      if (starts.has(src.id)) throw new Error("Source IDs must be unique.");
+      starts.set(src.id, { offset: start, length: src.parsed.pages.length });
+    }
+    start += src.parsed.pages.length;
+  }
+  const pages = [];
+  sources.forEach((src, sourceIdx) => {
+    const offset = pages.length;
+    src.parsed.pages.forEach((page, sourcePageIndex) => {
+      const originalLinks = page.existingLinks.map((raw, originalIndex) => {
+        const link = { ...raw, originalIndex };
+        if (Number.isInteger(raw.targetPageIndex)) link.targetPageIndex += offset;
+        if (!src.linkEdits?.has(raw)) return link;
+        const edit = src.linkEdits.get(raw);
+        if (edit === null) return { ...link, removed: true };
+        const target = starts.get(edit.sourceId);
+        const found = target && Number.isInteger(edit.pageIndex) && edit.pageIndex >= 0 && edit.pageIndex < target.length;
+        const index = found ? target.offset + edit.pageIndex : null;
+        return { ...link, retargeted: true, kind: "internal", uri: null,
+          destRaw: found ? "Page " + (index + 1) : "Destination removed",
+          destinationView: [{type:"name",value:"Fit"}], targetPageIndex: index,
+          isBroken: !found, brokenReason: found ? null : "The file you linked to has been removed. Choose a new page or restore the original link." };
+      });
+      pages.push({ ...page, sourceIdx, sourceId:src.id, sourcePageIndex, globalPageNumber: pages.length + 1,
+        sourceName: src.name, originalLinks, existingLinks: originalLinks.filter(link => !link.removed) });
+    });
+  });
+  return pages;
+}
+
+
 /**
  * Merges 1..N binary PDFs losslessly, normalizes CropBox & /Rotate, injects GoodNotes-6
  * compatible /Subtype /Link /Dest [pageRef /XYZ null null null] annotations and /Outlines.
@@ -1523,16 +1618,10 @@ export function buildMergedLinkedPdf(sources, config = {}) {
     s.parsed ? s.parsed : parsePdf(s.bytes, s.name || "input.pdf")
   );
 
-  // Flatten all pages across merged sources, applying optional maxPages cap (for 15-page Free Test Export)
-  const flatPages = [];
-  for (let sIdx = 0; sIdx < parsedSources.length; sIdx++) {
-    const doc = parsedSources[sIdx];
-    for (const page of doc.pages) {
-      if (config.maxPages && flatPages.length >= config.maxPages) break;
-      flatPages.push({ sourceIdx: sIdx, doc, page });
-    }
-    if (config.maxPages && flatPages.length >= config.maxPages) break;
-  }
+  // Resolve destinations before applying the free sample's page cap.
+  const projected = composePdfPages(sources.map((source, i) => ({...source, parsed:parsedSources[i]})));
+  const flatPages = (config.maxPages ? projected.slice(0, config.maxPages) : projected)
+    .map(page => ({sourceIdx:page.sourceIdx, doc:parsedSources[page.sourceIdx], page}));
 
   if (flatPages.length === 0) {
     throw new Error("No pages found in the provided PDF files.");
@@ -1617,6 +1706,7 @@ export function buildMergedLinkedPdf(sources, config = {}) {
   let linkCount = 0;
   let strippedExistingLinks = 0;
   let keptExistingLinks = 0;
+  let retargetedLinks = 0;
   let omittedExistingLinks = 0;
   let normalizedRotatedPages = 0;
   let normalizedCropBoxPages = 0;
@@ -1667,9 +1757,10 @@ export function buildMergedLinkedPdf(sources, config = {}) {
         if (!resolvedAnnot || resolvedAnnot.type !== "dict") continue;
         const subtype = doc.resolve(resolvedAnnot.entries.get("Subtype"))?.value;
         let annotToCopy = resolvedAnnot;
+        let outputTarget = null;
         if (subtype === "Link") {
-          const link = page.existingLinks[linkIndex++];
-          if (stripExistingLinks) {
+          const link = page.originalLinks[linkIndex++];
+          if (stripExistingLinks || link?.removed) {
             strippedExistingLinks++;
             continue;
           }
@@ -1678,19 +1769,24 @@ export function buildMergedLinkedPdf(sources, config = {}) {
           // have the same named destination. Do not copy chained actions.
           const entries = new Map(resolvedAnnot.entries);
           for (const key of ["Dest", "A", "AA", "P"]) entries.delete(key);
+          if (link?.retargeted && link.isBroken) {
+            throw new Error("Destination removed for an edited link on page " + pageNumber + ". Check Link Audit before exporting.");
+          }
           if (!link || link.isBroken) {
             omittedExistingLinks++;
             continue;
           }
           if (link.kind === "internal") {
-            const dest = doc.pages[link.targetPageIndex];
-            if (!dest || !sourceOldPageToNewId[sourceIdx].has(dest.objNum)) {
+            outputTarget = outputPageIds[link.targetPageIndex];
+            if (!outputTarget) {
               omittedExistingLinks++;
               continue;
             }
+            if (link.retargeted) retargetedLinks++;
             const view = link.destinationView?.length ? link.destinationView : [{type:"name",value:"Fit"}];
-            // cloneVal maps this source-page reference to the output object.
-            entries.set("Dest",{type:"array",items:[{type:"ref",obj:dest.objNum,gen:0}, ...view]});
+            // Insert the final page reference AFTER cloning source-relative values.
+            // A replacement may point at a page in an entirely different file.
+            entries.set("Dest",{type:"array",items:[null, ...view]});
           } else if (link.kind === "uri" && /^(?:https?:\/\/|mailto:|tel:)/i.test(link.uri)) {
             entries.set("A",{type:"dict",entries:new Map([
               ["S",{type:"name",value:"URI"}],["URI",{type:"string",value:link.uri}]
@@ -1709,6 +1805,7 @@ export function buildMergedLinkedPdf(sources, config = {}) {
         }
         const clonedAnnot = cloneVal(sourceIdx, doc, annotToCopy);
         if (clonedAnnot?.type === "dict") {
+          if (outputTarget !== null) clonedAnnot.entries.get("Dest").items[0] = {type:"ref", obj:outputTarget, gen:0};
           clonedAnnot.entries.delete("P");
           const aid = alloc();
           objects.set(aid, serializePdfObjectBytes(clonedAnnot));
@@ -1889,6 +1986,7 @@ export function buildMergedLinkedPdf(sources, config = {}) {
       outlineCount,
       strippedExistingLinks,
       keptExistingLinks,
+      retargetedLinks,
       omittedExistingLinks,
       normalizedRotatedPages,
       normalizedCropBoxPages,
@@ -2078,6 +2176,7 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
   const brokenLinks = [];
   const smallTouchTargets = [];
   const overlappingLinks = [];
+  let overlapLimitReached = false;
   const geometryNotes = [];
   let totalLinks = 0;
 
@@ -2090,21 +2189,52 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
         pageNumber,
         rotate: page.rotate,
         cropBox: page.cropBox,
-        message: `Page ${pageNumber} uses /Rotate ${page.rotate}° and CropBox [${page.cropBox.join(", ")}] — automatically normalized for GoodNotes 6.`,
+        message: `The preview accounts for ${page.rotate}° rotation and the visible page area. Check the exported links in your reader.`,
       });
     }
 
-    const pageRects = [];
+    // Bound the detailed report even for a document with thousands of
+    // coincident links. Neighbouring cells share a set of candidate pairs.
+    const cells = new Map();
+    function checkOverlap(entry) {
+      if (overlapLimitReached || !(entry.w > 0 && entry.h > 0)) return;
+      const cell = value => Math.max(0, Math.min(15, Math.floor(value * 16)));
+      const candidates = new Set();
+      for (let x = cell(entry.x); x <= cell(entry.x + entry.w); x++) {
+        for (let y = cell(entry.y); y <= cell(entry.y + entry.h); y++) {
+          const key = y * 16 + x;
+          if (!cells.has(key)) cells.set(key, []);
+          const bucket = cells.get(key);
+          for (const prev of bucket) candidates.add(prev);
+          bucket.push(entry);
+        }
+      }
+      for (const prev of candidates) {
+        const ratio = computeOverlapRatio(prev, entry);
+        if (ratio <= 0.35 + 1e-10) continue;
+        if (overlappingLinks.length === 150) {
+          overlapLimitReached = true;
+          return;
+        }
+        const overlapPct = Math.round(ratio * 100);
+        overlappingLinks.push({ pageNumber, a:prev.label, b:entry.label, overlapPct,
+          originalIndices:[prev.originalIndex, entry.originalIndex].filter(Number.isInteger),
+          reason:prev.label + " and " + entry.label + " share " + overlapPct + "% of the smaller tap area." });
+      }
+    }
 
     if (includeExisting && Array.isArray(page.existingLinks)) {
-      for (const link of page.existingLinks) {
+      for (const [position,link] of page.existingLinks.entries()) {
         totalLinks++;
-        pageRects.push({ source: "existing-pdf", label: link.destRaw || "PDF Link", ...link.visualRect });
+        const originalIndex = link.originalIndex ?? position;
+        const label = "Link " + (originalIndex + 1) + (Number.isInteger(link.targetPageIndex)
+          ? " → page " + (link.targetPageIndex + 1) : link.isBroken ? " (missing target)" : " (action)");
+        checkOverlap({ source:"existing-pdf", label, originalIndex, ...link.visualRect });
         if (link.isBroken) {
           brokenLinks.push({
             source: "existing-pdf",
             pageNumber,
-            label: link.destRaw || "Unnamed Link",
+            label, originalIndex,
             reason: link.brokenReason || "Broken PDF link destination",
             rect: link.visualRect,
           });
@@ -2113,7 +2243,7 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
           smallTouchTargets.push({
             source: "existing-pdf",
             pageNumber,
-            label: link.destRaw || "PDF Link",
+            label, originalIndex,
             widthPt: link.widthPt,
             heightPt: link.heightPt,
             reason: `Touch target ${link.widthPt.toFixed(1)}×${link.heightPt.toFixed(1)}pt is below the TabLinkPDF ${MIN_TOUCH_TARGET_PT}pt guideline`,
@@ -2130,20 +2260,7 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
         const heightPt = Math.round(hs.h * page.visualHeight * 100) / 100;
         const entry = { source: "studio-hotspot", label: hs.label, x: hs.x, y: hs.y, w: hs.w, h: hs.h };
 
-        // Check overlap with earlier links on this page
-        for (const prev of pageRects) {
-          const ratio = computeOverlapRatio(prev, entry);
-          if (ratio > 0.35) {
-            overlappingLinks.push({
-              pageNumber,
-              a: prev.label,
-              b: entry.label,
-              overlapPct: Math.round(ratio * 100),
-              reason: `Overlapping hitboxes on Page ${pageNumber}: "${prev.label}" & "${entry.label}" (${Math.round(ratio * 100)}%)`,
-            });
-          }
-        }
-        pageRects.push(entry);
+        checkOverlap(entry);
 
         if (!Number.isInteger(hs.targetPage) || hs.targetPage < 1 || hs.targetPage > totalPages) {
           brokenLinks.push({
@@ -2180,9 +2297,10 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
     brokenLinks,
     smallTouchTargets,
     overlappingLinks,
+    overlapLimitReached,
     geometryNotes,
     healthScore,
-    passed: brokenLinks.length === 0 && smallTouchTargets.length === 0,
+    passed: totalLinks > 0 && brokenLinks.length === 0 && smallTouchTargets.length === 0 && overlappingLinks.length === 0,
   };
 }
 

@@ -1,8 +1,14 @@
 # TabLinkPDF
 
-Merge your planner PDFs, add clickable month tabs and check where each link goes. The editor runs in your browser and keeps your files on your device.
+Merge your planner PDFs, add clickable month tabs and repair individual links. The editor runs in your browser and keeps your files on your device.
 
 **[Try the 20-page demo](https://tablinkpdf.com/?demo=1&utm_source=github_tp&utm_medium=readme)** · [Download the free 2027 planner](site/samples/tablinkpdf-2027-planner.pdf) · [Check a PDF](https://tablinkpdf.com/?utm_source=github_tp&utm_medium=readme#auditor)
+
+## Repair a link
+
+[Try the broken-link example](https://tablinkpdf.com/?demo=audit&utm_source=github_tp&utm_medium=readme). Choose **Try link 2**, enter **4** in **Go to page** and select **Set destination**. Choose **Test Notes** and tap the outlined box. It should open page 4. Two other destinations still need attention.
+
+For your own file, choose **Show on page** to locate a link. You can remove an unwanted duplicate, set a target in another PDF or restore the original. Edits follow the files if you change their order. Save your copy before you close the tab.
 
 ## Try a complete planner
 
@@ -17,7 +23,7 @@ To check the file yourself, open it in Link Audit. Try the first and last day of
 3. Check broken destinations, overlapping links and small tap areas. The 36 PDF point threshold is a design suggestion. Screen size depends on reader zoom.
 4. Download the free test copy with up to 15 pages and four master tabs. Check it on the device your readers use.
 
-The editor keeps supported original links unless you select **Remove all original PDF links**. The exporter skips broken destinations, unsupported actions and links to pages outside the test copy. Encrypted files and complex PDF features may require the source design. Test before distributing.
+The editor keeps supported original links unless you remove them individually or select **Remove all original PDF links**. Pairs that share more than 35% of the smaller area appear in Link Audit. The exporter skips broken destinations, unsupported actions and links to pages outside the test copy. Encrypted files and complex PDF features may require the source design. Test before distributing.
 
 [Full export options](site/pricing.md) · [Activate a pass](https://activate.tablinkpdf.com/activate?product=tablinkpdf-pass) · [Activate Shop Pro](https://activate.tablinkpdf.com/activate?product=tablinkpdf-pro)
 
@@ -36,4 +42,6 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory site
 
 [Local demo](http://127.0.0.1:8080/?demo=1) · [PDF engine](site/core.js) · [Operator and privacy](https://tablinkpdf.com/imprint)
 
-Copyright (c) 2026 TabLinkPDF Contributors. [MIT License](LICENSE).
+The [preview module](site/pdf-preview.js) includes the browser and worker modules from [PDF.js 6.5.438](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438), copyright Mozilla Foundation, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Both original modules are bundled as gzip data with the full license and SHA-256 digests. The renderer works on a local copy. No external font or PDF server is used. Artwork and fonts can look different, especially in simplified preview mode. Verify the exported file in your intended reader.
+
+TabLinkPDF code copyright (c) 2026 TabLinkPDF Contributors. [MIT License](LICENSE).

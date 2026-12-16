@@ -4,9 +4,11 @@
 
 ## Examples and limits
 
+- Imported pages are previewed locally with a bundled copy of PDF.js. Unsupported artwork or fonts can look different. Always check the exported copy in a PDF reader.
+
 - [Complete 2027 planner PDF](https://tablinkpdf.com/samples/tablinkpdf-2027-planner.pdf) with 385 pages, 365 linked days, 12 month calendars and six notebook pages. The PDF has 5,387 internal links, including 18 index shortcuts.
 - [Studio demonstration](https://tablinkpdf.com/?demo=1) with 20 pages and 262 links. Only January 1–3 have daily pages in this example.
-- [Broken-link example](https://tablinkpdf.com/?demo=audit) shows missing destinations. The 36pt indicator is a studio heuristic. A browser preview does not verify how a specific reader or device will behave.
+- [Broken-link example](https://tablinkpdf.com/?demo=audit) lets you point the Notes link on page 1 to page 4. The audit flags missing targets and pairs that overlap by more than 35% of the smaller area. You can retarget, remove or restore an individual original link. The 36pt indicator is a studio heuristic. A browser preview does not verify how a specific reader or device will behave.
 - [Plans](https://tablinkpdf.com/pricing.md) include a free export of up to 15 pages and four tabs for the user's own PDF. The separate 2027 example is free in full.
 
 ## Pages
