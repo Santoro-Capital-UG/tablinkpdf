@@ -12,7 +12,7 @@ For your own file, choose **Show on page** to locate a link. You can remove an u
 
 ## Try a complete planner
 
-Open the [2027 planner and page map](https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template?utm_source=github_tp&utm_medium=readme). In your PDF reader, choose a month, tap a date, then use the index link to go back. The planner contains 385 pages and 5,387 links, including all 365 calendar dates.
+[Flip through the 2027 planner in your browser](https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template?utm_source=github_tp&utm_medium=readme). Choose **JAN**, then **1**. You should see Friday, January 1 on page 4. Tap **Year index** to explore the other months and six notebooks. The preview uses all 385 pages and 5,387 links from the free PDF.
 
 To check the file yourself, open it in Link Audit. Try the first and last day of a month in your preferred reader too. A link can reach a real page and still point to the wrong date.
 
@@ -41,6 +41,8 @@ python3 -m http.server 8080 --bind 127.0.0.1 --directory site
 ```
 
 [Local demo](http://127.0.0.1:8080/?demo=1) · [PDF engine](site/core.js) · [Operator and privacy](https://tablinkpdf.com/imprint)
+
+To verify the planner preview assets against the public sample, run `python3 scripts/build-planner-preview.py` from this directory. The script checks the PDF digest before rendering. It compares the rebuilt files by default. Use `--write` to regenerate them. The reference build used pypdf 7.3.1 and Poppler 26.02.0 with `pdftocairo`. Versions of Poppler and its rendering libraries can affect the output.
 
 The [preview module](site/pdf-preview.js) includes the browser and worker modules from [PDF.js 6.5.438](https://github.com/mozilla/pdf.js/releases/tag/v6.5.438), copyright Mozilla Foundation, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). Both original modules are bundled as gzip data with the full license and SHA-256 digests. The renderer works on a local copy. No external font or PDF server is used. Artwork and fonts can look different, especially in simplified preview mode. Verify the exported file in your intended reader.
 

@@ -15,7 +15,7 @@
 
 - [Add clickable tabs to a PDF planner](https://tablinkpdf.com/)
 - [2027 planner page map calculator](https://tablinkpdf.com/2027-calendar-dates-generator)
-- [Free 2027 planner for Goodnotes](https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template)
+- [Free 2027 planner for Goodnotes](https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template) with a browser preview of all 385 pages and their internal links. Try a month, a date and the year index before downloading the PDF.
 - [An Acrobat alternative for linking PDF planners](https://tablinkpdf.com/adobe-acrobat-alternative-digital-planners)
 - [Link a planner made from several Canva PDFs](https://tablinkpdf.com/canva-200-page-limit-goodnotes-hyperlinks)
 - [Merge Canva PDFs over 200 pages and check the result](https://tablinkpdf.com/canva-pdf-merger-over-200-pages)

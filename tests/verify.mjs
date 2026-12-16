@@ -326,6 +326,49 @@ await test("Calendar and limited exports never redirect missing days to an unrel
   assert.deepEqual(reparsed.pages[1].existingLinks.map(l => l.targetPageIndex), [2,3]);
 });
 
+await test("Browser tour matches the labels and every link rectangle of the published 385-page PDF", async () => {
+  const {createHash}=await import("node:crypto");
+  const asset=name=>fs.readFileSync(path.join(SITE_DIR,name),"utf8");
+  const pdf=fs.readFileSync(path.join(SAMPLES_DIR,"tablinkpdf-2027-planner.pdf"));
+  const planner=parsePdf(pdf);
+  const digest=createHash("sha256").update(pdf).digest("hex");
+  const guide=asset("2027-goodnotes-digital-planner-hyperlink-template.html");
+  const reader=asset("planner-reader.js");
+  const module=asset("assets/planner-sheets.js");
+  assert.ok(guide.includes('src="./assets/planner-cover.svg"'));
+  assert.ok(guide.includes('src="./planner-reader.js"'));
+  assert.ok(guide.includes('href="./samples/tablinkpdf-2027-planner.pdf" download'));
+  assert.doesNotMatch(guide,/planner-sheets\.js|pdf-preview\.js|src="[^"]*planner-\d+\.png/);
+  assert.doesNotMatch(reader,/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|https?:\/\//);
+  assert.ok(reader.includes(digest));
+  assert.ok(module.includes('originalSha256="'+digest+'"'));
+  const [,encoded]=module.match(/export const data="([a-zA-Z0-9+~=]+)";\s*$/);
+  const bytes=Buffer.from(encoded.replaceAll("~","/"),"base64");
+  const [header,glyphs,shapes,sheets]=JSON.parse(zlib.inflateSync(bytes).toString("utf8"));
+  assert.equal(sheets.length,385);
+  assert.equal(sheets.length,planner.pages.length);
+  assert.equal(sheets.flatMap(p=>p[3]).length,5387);
+  const markup=glyphs.join("")+shapes.join("");
+  assert.doesNotMatch(markup,/<(?:script|image|foreignObject|style)\b|(?<!\w)on\w+\s*=|(?:javascript:|https?:|url\s*\()|href="(?!#g\d+")/i);
+  assert.ok(header.includes('viewBox="0 0 792 612"'));
+  for(const [i,[name,used,commands,links]] of sheets.entries()){
+    const page=planner.pages[i];
+    if(i>=2)assert.ok(extractPreviewCommands(page).text.includes(name),name);
+    assert.ok(used.every(g=>typeof glyphs[g]==="string"));
+    assert.ok(commands.every(r=>typeof shapes[r]==="string"));
+    if(i===0)assert.equal(asset("assets/planner-cover.svg"),
+      header+"<defs>"+used.map(g=>glyphs[g]).join("")+"</defs>"+commands.map(r=>shapes[r]).join("")+"</svg>");
+    const expected=page.existingLinks.map(link=>{
+      const [x,b,r,t]=link.rect;
+      assert.equal(link.kind,"internal");
+      assert.ok(!link.isBroken);
+      return [x,612-t,r-x,t-b,link.targetPageIndex+1];
+    });
+    assert.deepEqual(links,expected,"page "+(i+1));
+  }
+});
+
+
 await test("An existing planner keeps all 5,387 links, the free sample has only reachable destinations and merged sources retain their offsets", () => {
   const planner=parsePdf(fs.readFileSync(path.join(SAMPLES_DIR,'tablinkpdf-2027-planner.pdf')));
   const src=[{parsed:planner}];

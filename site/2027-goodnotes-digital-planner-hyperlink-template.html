@@ -6,12 +6,12 @@
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';">
   <title>Free 2027 Goodnotes Planner PDF | 385 Linked Pages · TabLinkPDF</title>
-  <meta name="description" content="Download a free 2027 planner with 12 monthly calendars, 365 linked daily pages and six notebooks. No sign-up. Includes a page map for planner creators.">
+  <meta name="description" content="Try all 385 pages in your browser. Download the free 2027 planner PDF with 12 monthly calendars, 365 linked days and six notebooks. No sign-up.">
   <link rel="canonical" href="https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="TabLinkPDF Studio">
   <meta property="og:title" content="Free 2027 Goodnotes Planner PDF | 385 Linked Pages">
-  <meta property="og:description" content="Download a free 2027 planner with 12 monthly calendars, 365 linked daily pages and six notebooks. No sign-up. Includes a page map for planner creators.">
+  <meta property="og:description" content="Try all 385 pages in your browser. Download the free 2027 planner PDF with 12 monthly calendars, 365 linked days and six notebooks. No sign-up.">
   <meta property="og:url" content="https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template">
   <meta property="og:image" content="https://tablinkpdf.com/assets/planner-1.png">
   <meta property="og:image:width" content="930">
@@ -19,7 +19,7 @@
   <meta property="og:image:alt" content="2027 Daily Planner cover and monthly tabs">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Free 2027 Goodnotes Planner PDF | 385 Linked Pages">
-  <meta name="twitter:description" content="Download a free 2027 planner with 12 monthly calendars, 365 linked daily pages and six notebooks. No sign-up. Includes a page map for planner creators.">
+  <meta name="twitter:description" content="Try all 385 pages in your browser. Download the free 2027 planner PDF with 12 monthly calendars, 365 linked days and six notebooks. No sign-up.">
   <meta name="twitter:image" content="https://tablinkpdf.com/assets/planner-1.png">
   <meta name="twitter:image:alt" content="2027 Daily Planner cover and monthly tabs">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
@@ -32,7 +32,7 @@
       "@type": "DigitalDocument",
       "name": "Free 2027 Goodnotes Planner PDF | 385 Linked Pages",
       "url": "https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template",
-      "description": "Download a free 2027 planner with 12 monthly calendars, 365 linked daily pages and six notebooks. No sign-up. Includes a page map for planner creators.",
+      "description": "Try all 385 pages in your browser. Download the free 2027 planner PDF with 12 monthly calendars, 365 linked days and six notebooks. No sign-up.",
       "isAccessibleForFree": true,
       "image": "https://tablinkpdf.com/assets/planner-1.png",
       "encoding": {
@@ -126,6 +126,7 @@
   ]
 }
   </script>
+  <link rel="stylesheet" href="./planner-reader.css">
 </head>
 <body class="planner-page">
   <header class="topbar" role="banner">
@@ -162,31 +163,48 @@
         <div>
           <div class="planner-kicker">The 2027 edition &nbsp; / &nbsp; Monday start</div>
           <h1>Free 2027 planner<br>for Goodnotes</h1>
-          <p class="guide-lead">Tap a month, pick a date and land on your daily page. Get all 365 days, 12 monthly calendars and six notebooks in one linked PDF.</p>
+          <p class="guide-lead">Choose a month, then tap a date to see its daily page. The PDF includes all 365 days, 12 calendars and six notebooks.</p>
           <div class="guide-hero-actions">
             <a href="./samples/tablinkpdf-2027-planner.pdf" download class="btn btn-primary btn-lg">Download the free PDF</a>
             <span>385 pages · 1.8 MB · No sign-up</span>
           </div>
           <p class="maker-note">Making your own? <a href="./?demo=1">Try linking a 20-page sample</a></p>
         </div>
-        <div class="sample-pages" aria-label="Preview pages from the free PDF">
-          <img id="preview-sheet" src="./assets/planner-1.png" width="930" height="719" alt="Cover of the 2027 daily planner">
-          <div role="group" aria-label="Choose a page to preview">
-            <button type="button" data-page="1" aria-pressed="true">Cover</button>
-            <button type="button" data-page="3" aria-pressed="false">January</button>
-            <button type="button" data-page="4" aria-pressed="false">Daily page</button>
-          </div>
+        <div id="preview-home">
+          <section class="sample-pages" aria-label="Interactive preview of the 2027 planner" id="planner-preview">
+            <div class="paper-window" id="paper-window">
+              <div id="paper-surface" tabindex="-1">
+                <img id="preview-sheet" src="./assets/planner-cover.svg" width="792" height="612" alt="Cover of the 2027 daily planner">
+                <div id="preview-links"></div>
+              </div>
+            </div>
+            <div class="reader-tools" hidden>
+              <div class="reader-nav">
+                <button id="prev-sheet" type="button" aria-label="Previous page" title="Previous page" disabled>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                </button>
+                <select id="jump-sheet" aria-label="Choose a page or date"></select>
+                <button id="next-sheet" type="button" aria-label="Next page" title="Next page">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                </button>
+              </div>
+              <button id="index-sheet" type="button" data-page="2" title="Open the year index">Index</button>
+              <button id="zoom-sheet" type="button" hidden aria-pressed="false">Zoom in</button>
+              <button id="expand-sheet" type="button" aria-label="Expand preview" title="Expand preview" aria-haspopup="dialog">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg>
+              </button>
+              <button id="close-preview" type="button" hidden>Close</button>
+            </div>
+            <div class="reader-info" hidden>
+              <span id="preview-tip">Try a month tab or open the index.</span>
+              <span role="status" id="page-count" aria-atomic="true">1 / 385</span>
+            </div>
+            <p id="preview-alert" role="alert" hidden>Couldn’t load that page. Try again or download the PDF above.</p>
+          </section>
+          <dialog id="expanded-planner" aria-label="Enlarged planner preview"></dialog>
         </div>
       </div>
-      <script>
-        const sheet = document.getElementById('preview-sheet');
-        const choices = document.querySelectorAll('.sample-pages button');
-        for (const button of choices) button.addEventListener('click', () => {
-          for (const choice of choices) choice.setAttribute('aria-pressed',String(choice===button));
-          sheet.src = './assets/planner-' + button.dataset.page + '.png';
-          sheet.alt = button.textContent + ' from the 2027 daily planner';
-        });
-      </script>
+      <script type="module" src="./planner-reader.js"></script>
     </div>
   </section>
 
