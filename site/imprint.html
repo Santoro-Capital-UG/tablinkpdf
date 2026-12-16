@@ -5,7 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' blob: data:; connect-src 'none';">
-  <title>Legal Imprint &amp; Zero-Upload Privacy — TabLinkPDF</title>
+  <title>Legal imprint, privacy and terms of use · TabLinkPDF</title>
+  <style>
+    .guide-body { overflow-wrap:anywhere; }
+    .guide-body a { text-decoration:underline; text-underline-offset:.18em; }
+    .guide-body article { scroll-margin-top:6.5rem; }
+    .legal-nav { display:flex; flex-wrap:wrap; gap:.65rem 1.25rem; margin-bottom:1.2rem; }
+    .guide-body p { line-height:1.65; }
+    @media(max-width:540px) {
+      .guide-body { padding-inline:.8rem!important; }
+      .guide-body article { padding:1.2rem!important; scroll-margin-top:8.5rem; }
+    }
+  </style>
   <meta name="description" content="Legal notice (§ 5 DDG / § 18 Abs. 2 MStV) and zero-upload browser privacy architecture for TabLinkPDF, operated by Santoro Capital UG (haftungsbeschränkt).">
   <link rel="canonical" href="https://tablinkpdf.com/imprint">
   <meta property="og:type" content="website">
@@ -53,7 +64,7 @@
       </div>
       <div>
         <div class="brand-title">TabLinkPDF <span class="brand-tag">Stationery Atelier</span></div>
-        <div class="brand-sub">Legal Imprint &amp; Zero-Upload Privacy</div>
+        <div class="brand-sub">Imprint, privacy and terms</div>
       </div>
     </a>
     <nav class="topbar-actions" aria-label="Legal navigation">
@@ -63,7 +74,10 @@
   </header>
 
   <main class="guide-body" style="max-width:860px;margin:2rem auto;padding:0 1.25rem 3rem;">
-    <article class="card" style="padding:1.75rem;margin-bottom:1.25rem;">
+    <nav class="legal-nav" aria-label="On this page">
+      <a href="#operator">Operator</a><a href="#privacy">Privacy</a><a href="#terms">Terms of use</a>
+    </nav>
+    <article id="operator" class="card" style="padding:1.75rem;margin-bottom:1.25rem;">
       <h1 style="margin-top:0;">Legal Imprint / Impressum</h1>
       <p><strong>Information pursuant to § 5 DDG (German Digital Services Act):</strong></p>
       <p>
@@ -88,8 +102,7 @@
       </p>
       <h2>Tax Information</h2>
       <p>
-        VAT ID pursuant to § 27a UStG: pending assignment (wird nachgereicht)<br>
-        Tax Number (Steuernummer): 18/291/25531
+        VAT ID pursuant to § 27a UStG: pending assignment (wird nachgereicht)
       </p>
       <h2>Responsible for Content (§ 18 Abs. 2 MStV)</h2>
       <p>Andreas Santoro, Im Wiesengrund 23, 25469 Halstenbek, Germany</p>
@@ -97,7 +110,7 @@
       <p>We are neither willing nor obliged to participate in dispute resolution proceedings before a consumer arbitration board.</p>
     </article>
 
-    <article class="card" style="padding:1.75rem;">
+    <article id="privacy" class="card" style="padding:1.75rem;margin-bottom:1.25rem;">
       <h2 style="margin-top:0;">How TabLinkPDF handles your data</h2>
       <p>TabLinkPDF reads and processes your PDFs in this browser. Merging files, checking links and exporting a PDF do not upload your documents. The editor uses <code>connect-src 'none'</code> to block network requests from its scripts. Downloaded files remain on your device.</p>
       <h3>Site traffic</h3>
@@ -105,6 +118,17 @@
       <p>Separate daily totals count demos, sample downloads and redirects to Gumroad. These counters contain no individual visitor identifiers or PDF data.</p>
       <h3>Payment and activation</h3>
       <p><a href="https://gumroad.com/privacy" target="_blank" rel="noopener noreferrer">Gumroad</a> handles checkout. Our <a href="https://activate.tablinkpdf.com/activate?product=tablinkpdf-pass" target="_blank" rel="noopener noreferrer">activation page</a> checks your purchase details with Gumroad and issues a key that the editor can verify on this device. No PDF is needed to activate a purchase.</p>
+    </article>
+    <article id="terms" class="card" style="padding:1.75rem;">
+      <h2 style="margin-top:0;">Terms of use</h2>
+      <p>Santoro Capital UG (haftungsbeschränkt) operates TabLinkPDF. You can try the editor without an account. Use documents you have permission to edit. Keep a copy of the original PDF and test the result in your reader.</p>
+      <h3>Free use</h3>
+      <p>The <a href="./2027-goodnotes-digital-planner-hyperlink-template.html">2027 sample planner</a> is complete. For your own PDFs you can check links and export a test copy of up to 15 pages with four master tabs. Links to pages outside that copy are omitted. Some protected files and complex links may require the original design file.</p>
+      <h3>Paid exports and activation</h3>
+      <p>The Single-Planner Pass costs $15 once. For purchases from 16 December 2026 at 09:16 UTC, the 14 days start at purchase. Activating again does not restart this period. Earlier purchases keep their original terms. Shop Pro is a $19 monthly subscription. You can <a href="https://gumroad.com/help/article/192-how-do-i-cancel-my-membership" rel="noopener noreferrer">manage or cancel it on Gumroad</a>.</p>
+      <p>Gumroad shows the final price at checkout. Download the ZIP from your receipt and open <strong>START-HERE.html</strong> after extracting it. Use your order number and receipt email to activate the plan you bought. Paste the key into <strong>Unlock Pro</strong>. If a subscription key expires while you are subscribed, use the same receipt to refresh it.</p>
+      <h3>Source code and service</h3>
+      <p>The public source code is available under the <a href="https://github.com/Santoro-Capital-UG/tablinkpdf/blob/main/LICENSE">MIT License</a>. A purchase includes the offline app and activation for the selected plan. See the <a href="https://tablinkpdf.com/pricing.md">plan details</a>, <a href="https://gumroad.com/terms" rel="noopener noreferrer">Gumroad terms</a> and <a href="#operator">operator contact</a>.</p>
     </article>
   </main>
 
