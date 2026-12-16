@@ -10,6 +10,16 @@ Merge your planner PDFs, add clickable month tabs and repair individual links. T
 
 For your own file, choose **Show on page** to locate a link. You can remove an unwanted duplicate, set a target in another PDF or restore the original. Edits follow the files if you change their order. Save your copy before you close the tab.
 
+## Move a file without losing January
+
+Open the [two-file demo](https://tablinkpdf.com/?demo=1&utm_source=github_tp&utm_medium=readme) and move **File 1** down. January moves from page 2 to page 12. In **iPad Click-Test**, tap January 1 to open page 13. Tap Home to return to the index on page 11. Undo the move to put January back on page 2.
+
+The file number identifies the original upload even when two PDFs have the same name. The page range shows where the file sits in the current order. Choose a filename to inspect its first page.
+
+Removing a file clears undo history. If a remaining tab points into the removed file, choose **Link Audit → Set target**. One change repairs every copy of a master tab. Adding another PDF with the same name leaves missing destinations open for review.
+
+Shop Pro continues to read v1 layouts. A move can split a rule across separate ranges, such as pages 1–3 and 5–6. Layouts with split ranges use v2 and require this version of the editor or later.
+
 ## Try a complete planner
 
 [Flip through the 2027 planner in your browser](https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template?utm_source=github_tp&utm_medium=readme). Choose **JAN**, then **1**. You should see Friday, January 1 on page 4. Tap **Year index** to explore the other months and six notebooks. The preview uses all 385 pages and 5,387 links from the free PDF.

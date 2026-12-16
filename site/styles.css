@@ -781,10 +781,28 @@ body.studio-active:not(.hero-expanded) .hero-cta-group .btn-lg {
 .file-item-meta {
   min-width: 0;
   flex: 1;
+  cursor: pointer;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 3px 0;
+  line-height: 1.4;
+}
+
+.file-item:has(.file-item-meta[aria-current="true"]) {
+  border-color: var(--sage);
+  background: var(--sage-soft);
+}
+
+.file-item-meta:is(:hover, :focus-visible) .file-item-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .file-item-name {
-  font-size: 11.5px;
+  display: block;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
@@ -792,13 +810,19 @@ body.studio-active:not(.hero-expanded) .hero-cta-group .btn-lg {
 }
 
 .file-item-sub {
-  font-size: 10.5px;
+  display: block;
+  font-size: 11.5px;
   color: var(--text-muted);
 }
 
 .file-item-actions {
   display: flex;
-  gap: 3px;
+  gap: 4px;
+}
+
+.file-item-actions .icon-btn { width: 30px; height: 32px; font-size: 14px; }
+@media (pointer:coarse) {
+  .file-item-actions .icon-btn { width: 35px; height: 40px; }
 }
 
 .icon-btn {
@@ -817,6 +841,7 @@ body.studio-active:not(.hero-expanded) .hero-cta-group .btn-lg {
   border-color: var(--accent);
   color: var(--accent);
 }
+.icon-btn:disabled { opacity: .38; cursor: default; }
 
 .empty-state {
   font-size: 12px;
@@ -1617,8 +1642,10 @@ body:not(.studio-active) #safety-meter-wrap {
 }
 
 #inspector-form .inline-controls {
-  grid-template-columns: 0.72fr 1.28fr;
+  grid-template-columns: minmax(0,0.72fr) minmax(0,1.28fr);
 }
+#inspector-form .field { min-width: 0; }
+#inp-target[aria-invalid="true"] { border-color: var(--danger); }
 
 .pt-readout {
   padding: 7px 10px;
@@ -1643,6 +1670,14 @@ body:not(.studio-active) #safety-meter-wrap {
   color: #FFFFFF;
   border-color: var(--accent);
 }
+#btn-apply-all-pages:disabled {
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border-color: var(--border-subtle);
+  cursor: default;
+  opacity: 1;
+}
+#inp-pt-readout .warn-text { color: var(--text); }
 
 .export-stats {
   display: grid;
@@ -1821,6 +1856,8 @@ body:not(.studio-active) #safety-meter-wrap {
 .export-feedback:empty {
   display: none;
 }
+.export-feedback[data-result="ok"] { color: var(--sage-text); }
+.export-feedback[data-result="error"] { color: var(--danger); }
 
 .mini-pricing {
   display: flex;

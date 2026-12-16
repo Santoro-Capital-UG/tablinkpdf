@@ -8,6 +8,8 @@ import {
   MIN_TOUCH_TARGET_PT,
   auditDocument,
   composePdfPages,
+  pageOrderMap,
+  rebaseHotspots,
   buildMergedLinkedPdf,
   checkExportEntitlement,
   exportLayoutPresetJson,
@@ -38,6 +40,7 @@ const state = {
   demo: null,
   reading: false,
   sources: [], // [{ id, name, bytes, parsed }]
+  nextFileNumber: 1,
   mergedPages: [], // flattened parsed pages across sources with globalPageNumber & sourceName
   currentPage: 1, // 1-based
   hotspots: [],
@@ -223,12 +226,14 @@ function cloneHotspots(list) {
   return list.map((h) => ({
     ...h,
     pageRange: Array.isArray(h.pageRange) ? [...h.pageRange] : undefined,
+    pageRanges: h.pageRanges?.map(pair => [...pair]),
   }));
 }
 
 function createHistorySnapshot(label = "Edit") {
   return {
     label,
+    order: state.sources.map(src => src.id),
     hotspots: cloneHotspots(state.hotspots),
     linkEdits: new Map(state.sources.map(src => [src.id, new Map(src.linkEdits)])),
     selectedHotspotId: state.selectedHotspotId,
@@ -267,16 +272,25 @@ function refreshHistoryButtons() {
   }
 }
 
+function restoreSnapshot(snapshot) {
+  const positions = new Map(snapshot.order.map((id,i) => [id, i]));
+  // Added files remain at the end. Removing a PDF discards the history,
+  // so undo never needs to hold on to bytes from a deleted file.
+  const rank = src => positions.get(src.id) ?? positions.size;
+  state.sources.sort((a,b) => rank(a) - rank(b));
+  state.hotspots = cloneHotspots(snapshot.hotspots);
+  state.selectedHotspotId = snapshot.selectedHotspotId;
+  for (const src of state.sources) src.linkEdits = new Map(snapshot.linkEdits.get(src.id));
+  state.history.inspectorSnapshot = null;
+  el.exportFeedback.textContent = "";
+  rebuildMergedPages();
+}
+
 function performUndo() {
   if (!state.history.undoStack.length) return;
   const prev = state.history.undoStack.pop();
   state.history.redoStack.push(createHistorySnapshot(prev.label));
-  state.hotspots = cloneHotspots(prev.hotspots);
-  state.selectedHotspotId = prev.selectedHotspotId;
-  for (const src of state.sources) src.linkEdits = new Map(prev.linkEdits.get(src.id));
-  el.exportFeedback.textContent = "";
-  rebuildMergedPages();
-  refreshHistoryButtons();
+  restoreSnapshot(prev);
   showToast(`Undone: ${prev.label}`, 2200);
 }
 
@@ -284,12 +298,7 @@ function performRedo() {
   if (!state.history.redoStack.length) return;
   const next = state.history.redoStack.pop();
   state.history.undoStack.push(createHistorySnapshot(next.label));
-  state.hotspots = cloneHotspots(next.hotspots);
-  state.selectedHotspotId = next.selectedHotspotId;
-  for (const src of state.sources) src.linkEdits = new Map(next.linkEdits.get(src.id));
-  el.exportFeedback.textContent = "";
-  rebuildMergedPages();
-  refreshHistoryButtons();
+  restoreSnapshot(next);
   showToast(`Redone: ${next.label}`, 2200);
 }
 
@@ -362,8 +371,28 @@ function syncStudioActiveChrome() {
   }
 }
 
-function rebuildMergedPages() {
+function rebuildMergedPages({ moveRules = false } = {}) {
   const merged = composePdfPages(state.sources);
+  const map = pageOrderMap(state.mergedPages, merged);
+  const moved = map.some((page,i) => i > 0 && page !== i);
+  if (moveRules) {
+    state.hotspots = rebaseHotspots(state.hotspots, map);
+    if (!state.hotspots.some(h => h.id === state.selectedHotspotId)) state.selectedHotspotId = null;
+  }
+  if (moved || merged.length !== state.mergedPages.length) {
+    el.exportFeedback.textContent = "";
+    state.history.inspectorSnapshot = null;
+    state.hoveredHotspotId = null;
+  }
+  if (moved) {
+    state.currentPage = map[state.currentPage] || Math.min(merged.length, state.currentPage);
+    state.simHistory = state.simHistory.map(p => map[p]).filter(Number.isInteger);
+    for (const field of [el.cfgCalPage,el.cfgCalTarget]) {
+      const pos = field.valueAsNumber;
+      if (pos > 0 && pos < map.length) field.value = map[pos] ?? "";
+    }
+    el.simBreadcrumb.textContent = "Choose a link to test its destination";
+  }
   // Keep the selected link attached to its source if files change order.
   const selected = state.mergedPages[repair.page.valueAsNumber - 1];
   if (repair.panel.open && selected) {
@@ -404,6 +433,7 @@ function resetProject(demo) {
   repair.link.replaceChildren();
   repair.log.replaceChildren();
   state.sources = [];
+  state.nextFileNumber = 1;
   state.mergedPages = [];
   state.currentPage = 1;
   state.hotspots = [];
@@ -858,7 +888,7 @@ function renderCanvas() {
       // Keep calendar badges ultra-subtle so day numbers stay crisp
       const isCal = hs.group === "calendar-day";
       if (!isCal || !isSim || isHovered || hs.label === "Day 1" || hs.label === "Day 15") {
-        const badge = `→ P.${hs.targetPage}`;
+        const badge = hs.targetPage == null ? "Set target" : `→ P.${hs.targetPage}`;
         ctx.font = "700 9.5px ui-monospace, SFMono-Regular, Menlo, monospace";
         const tw = ctx.measureText(badge).width + 8;
         const bh = 14;
@@ -1087,7 +1117,8 @@ el.canvas.addEventListener("pointermove", (evt) => {
       const wPt = (hit.item.w * page.visualWidth).toFixed(0);
       const hPt = (hit.item.h * page.visualHeight).toFixed(0);
       const safe = Number(wPt) >= MIN_TOUCH_TARGET_PT && Number(hPt) >= MIN_TOUCH_TARGET_PT;
-      el.canvasTooltip.textContent = `${hit.item.label} → Page ${hit.item.targetPage} · ${wPt}×${hPt}pt ${safe ? "✓ ≥36pt" : "⚠ <36pt"}`;
+      const destination = hit.item.targetPage == null ? "Set a target" : "Page " + hit.item.targetPage;
+      el.canvasTooltip.textContent = `${hit.item.label} → ${destination} · ${wPt}×${hPt}pt ${safe ? "✓ ≥36pt" : "⚠ <36pt"}`;
     } else if (hit.item.isBroken) {
       el.canvasTooltip.textContent = "Link " + (hit.item.originalIndex + 1) + " · " + hit.item.brokenReason;
     } else {
@@ -1298,40 +1329,67 @@ el.canvas.addEventListener("pointerup", (evt) => {
 
 function refreshFileList() {
   el.badgePageCount.textContent = `${state.mergedPages.length} page${state.mergedPages.length === 1 ? "" : "s"}`;
+  const hint = document.getElementById("add-files-hint");
+  hint.textContent = state.sources.length > 1 ? "Select a file to preview it. Use the arrows to change the order."
+    : location.hash === "#auditor" || location.hash === "#audit"
+      ? "Choose a PDF to check page destinations, small targets and overlaps on this device."
+      : "Choose one file or merge multiple exports in order.";
   if (!state.sources.length) {
     el.fileList.innerHTML = '<li class="empty-state">No PDFs added yet.</li>';
     return;
   }
 
   el.fileList.innerHTML = "";
+  let nextPage = 1;
   state.sources.forEach((src, idx) => {
     const li = document.createElement("li");
     li.className = "file-item";
-
-    const meta = document.createElement("div");
+    // Keep an upload number for duplicate filenames. The separate page
+    // interval reflects the current order of the exported document.
+    src.fileNumber ??= state.nextFileNumber++;
+    const first = nextPage;
+    nextPage += src.parsed.pages.length;
+    const last = nextPage - 1;
+    const range = first === last ? "Page " + first : "Pages " + first + "–" + last;
+    const file = "File " + src.fileNumber;
+    const meta = document.createElement("button");
+    meta.type = "button";
     meta.className = "file-item-meta";
-    const nameDiv = document.createElement("div");
+    meta.setAttribute("aria-label", "Show " + file + " · " + src.name + " · " + range);
+    meta.addEventListener("click", () => {
+      state.currentPage = first;
+      state.selectedHotspotId = null;
+      state.located = null;
+      setMode("editor");
+      refreshPageSelect();
+      refreshInspector();
+      document.querySelector(".workspace-toolbar").scrollIntoView({block:"start"});
+    });
+    const nameDiv = document.createElement("span");
     nameDiv.className = "file-item-name";
-    nameDiv.textContent = `${idx + 1}. ${src.name}`;
+    nameDiv.textContent = file + " · " + src.name;
     nameDiv.title = src.name;
-    const subDiv = document.createElement("div");
+    const subDiv = document.createElement("span");
     subDiv.className = "file-item-sub";
-    subDiv.textContent = `${src.parsed.pages.length} pages · ${formatBytes(src.bytes.length)}`;
+    subDiv.textContent = range + " · " + formatBytes(src.bytes.length);
     meta.append(nameDiv, subDiv);
 
     const actions = document.createElement("div");
     actions.className = "file-item-actions";
 
+    const move = next => {
+      pushUndoSnapshot("Move PDF");
+      [state.sources[next], state.sources[idx]] = [state.sources[idx], state.sources[next]];
+      rebuildMergedPages({moveRules:true});
+      showToast("PDF moved. Your links follow their pages. Undo to move it back.");
+    };
     const btnUp = document.createElement("button");
     btnUp.type = "button";
     btnUp.className = "icon-btn";
     btnUp.textContent = "↑";
     btnUp.title = "Move earlier in merge order";
     btnUp.disabled = idx === 0;
-    btnUp.addEventListener("click", () => {
-      [state.sources[idx - 1], state.sources[idx]] = [state.sources[idx], state.sources[idx - 1]];
-      rebuildMergedPages();
-    });
+    btnUp.addEventListener("click", () => move(idx - 1));
 
     const btnDown = document.createElement("button");
     btnDown.type = "button";
@@ -1339,10 +1397,7 @@ function refreshFileList() {
     btnDown.textContent = "↓";
     btnDown.title = "Move later in merge order";
     btnDown.disabled = idx === state.sources.length - 1;
-    btnDown.addEventListener("click", () => {
-      [state.sources[idx + 1], state.sources[idx]] = [state.sources[idx], state.sources[idx + 1]];
-      rebuildMergedPages();
-    });
+    btnDown.addEventListener("click", () => move(idx + 1));
 
     const btnDel = document.createElement("button");
     btnDel.type = "button";
@@ -1353,10 +1408,14 @@ function refreshFileList() {
       forgetPreview();
       state.sources.splice(idx, 1);
       clearHistory();
-      rebuildMergedPages();
+      rebuildMergedPages({moveRules:true});
+      if (state.hotspots.some(h => h.targetPage == null)) {
+        showToast("A destination was removed. Use Link Audit to choose a new page before exporting.", 6000);
+      }
       if (!state.sources.length) setMode("editor");
     });
 
+    for (const btn of [btnUp, btnDown, btnDel]) btn.setAttribute("aria-label",btn.title + " · " + file);
     actions.append(btnUp, btnDown, btnDel);
     li.append(meta, actions);
     el.fileList.appendChild(li);
@@ -1365,6 +1424,10 @@ function refreshFileList() {
 
 function refreshPageSelect() {
   el.selectPage.innerHTML = "";
+  const file = state.mergedPages[state.currentPage - 1]?.sourceIdx;
+  el.fileList.querySelectorAll(".file-item-meta").forEach((item,idx) => {
+    item.setAttribute("aria-current",String(idx === file));
+  });
   const total = state.mergedPages.length;
   if (!total) {
     const opt = document.createElement("option");
@@ -1386,6 +1449,26 @@ function refreshPageSelect() {
   el.btnNextPage.disabled = state.currentPage >= total;
 }
 
+function showScope(hs) {
+  const field = el.inpScope;
+  field.querySelector('option[value="mapped"]')?.remove();
+  let custom = "";
+  if (hs.scope === "single" && hs.sourcePage !== state.currentPage) {
+    custom = "Page " + hs.sourcePage;
+  } else if (hs.scope === "range" && (hs.pageRanges || hs.pageRange?.[0] !== 2 ||
+             hs.pageRange?.[1] !== state.mergedPages.length)) {
+    const ranges = hs.pageRanges || [hs.pageRange];
+    custom = "Pages " + ranges.map(([a,b]) => a === b ? String(a) : a + "–" + b).join(", ");
+  }
+  if (custom) {
+    const option = new Option(custom.length > 23 ? "Selected pages" : custom, "mapped");
+    option.disabled = true;
+    field.add(option);
+  }
+  field.value = custom ? "mapped" : hs.scope || "all";
+  field.title = custom;
+}
+
 function refreshInspector() {
   const hs = state.hotspots.find((h) => h.id === state.selectedHotspotId);
   if (!hs || !state.mergedPages.length) {
@@ -1401,18 +1484,24 @@ function refreshInspector() {
 
   el.inspectorEmpty.classList.add("hidden");
   el.inspectorForm.classList.remove("hidden");
-  el.inspectorTargetPill.textContent = `${hs.label} → P.${hs.targetPage}`;
+  el.inspectorTargetPill.textContent = hs.label + (hs.targetPage == null ? " · Set target" : " → P." + hs.targetPage);
   el.inspectorTargetPill.classList.add("is-selected");
-  el.inpLabel.value = hs.label;
+  if (el.inpLabel !== document.activeElement) el.inpLabel.value = hs.label;
   el.inpTarget.max = String(state.mergedPages.length);
-  el.inpTarget.value = String(hs.targetPage);
-  el.inpScope.value = hs.scope || "all";
+  if (el.inpTarget !== document.activeElement) el.inpTarget.value = hs.targetPage ?? "";
+  el.inpTarget.placeholder = hs.targetPage == null ? "Choose" : "";
+  showScope(hs);
+  const missing = !Number.isInteger(hs.targetPage) || hs.targetPage < 1 || hs.targetPage > state.mergedPages.length;
+  el.inpTarget.setAttribute("aria-invalid",String(missing));
+  el.btnJumpTarget.disabled = missing;
 
   const page = state.mergedPages[state.currentPage - 1];
   const wPt = hs.w * page.visualWidth;
   const hPt = hs.h * page.visualHeight;
   const ok = wPt >= MIN_TOUCH_TARGET_PT && hPt >= MIN_TOUCH_TARGET_PT;
-  el.inpPtReadout.innerHTML = ok
+  el.inpPtReadout.innerHTML = missing
+    ? '<strong class="warn-text">Choose a target page from 1 to ' + state.mergedPages.length + '.</strong>'
+    : ok
     ? `Size: ${wPt.toFixed(1)} × ${hPt.toFixed(1)} pt · <strong class="ok-text">Meets the 36 pt guideline</strong>`
     : `Size: ${wPt.toFixed(1)} × ${hPt.toFixed(1)} pt · <strong class="warn-text">Below 36pt iPad minimum!</strong>`;
 
@@ -1420,8 +1509,9 @@ function refreshInspector() {
     const totalPages = state.mergedPages.length;
     el.btnApplyAllPages.textContent =
       hs.scope === "all"
-        ? `✓ "${hs.label}" Synced to All ${totalPages} Pages`
-        : `✦ Apply Selected Tab to All ${totalPages} Pages`;
+        ? "Applies to all " + countLabel(totalPages, "page")
+        : "Apply to all " + countLabel(totalPages, "page");
+    el.btnApplyAllPages.disabled = hs.scope === "all";
   }
 }
 
@@ -1720,7 +1810,7 @@ function refreshAuditAndStats() {
 
   el.auditIssuesList.innerHTML = "";
 
-  const appendRow = (severity, title, desc, jumpPage, indices = []) => {
+  const appendRow = (severity, title, desc, jumpPage, indices = [], hotspotId = null) => {
     const row = document.createElement("div");
     row.className = `audit-row ${severity}`;
     const left = document.createElement("div");
@@ -1736,6 +1826,24 @@ function refreshAuditAndStats() {
     if (jumpPage) {
       const controls = document.createElement("div");
       controls.className = "audit-row-actions";
+      if (hotspotId != null) {
+        const edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "btn btn-secondary btn-sm";
+        edit.textContent = "Set target";
+        edit.setAttribute("aria-label", "Set target for " + title);
+        edit.addEventListener("click", () => {
+          state.currentPage = jumpPage;
+          state.selectedHotspotId = hotspotId;
+          el.inspectorDrawer.open = true;
+          setMode("editor");
+          refreshPageSelect();
+          refreshInspector();
+          el.inpTarget.focus({preventScroll:true});
+          el.inspectorDrawer.scrollIntoView({block:"center",behavior:"instant"});
+        });
+        controls.appendChild(edit);
+      }
       for (const idx of indices.filter(Number.isInteger)) {
         const edit = document.createElement("button");
         edit.type = "button";
@@ -1761,8 +1869,18 @@ function refreshAuditAndStats() {
     el.auditIssuesList.appendChild(row);
   };
 
+  // A single missing master target can affect hundreds of pages. Count
+  // every instance, but offer one repair button for the shared rule.
+  const counts = new Map();
   for (const b of report.brokenLinks) {
-    appendRow("is-error", `Broken Link on Page ${b.pageNumber} (${b.label})`, b.reason, b.pageNumber, [b.originalIndex]);
+    if (b.hotspotId != null) counts.set(b.hotspotId,(counts.get(b.hotspotId) || 0) + 1);
+  }
+  for (const b of report.brokenLinks) {
+    if (b.hotspotId != null && !counts.has(b.hotspotId)) continue;
+    const count = counts.get(b.hotspotId);
+    counts.delete(b.hotspotId);
+    const title = count > 1 ? b.label + " · " + count + " pages" : `Broken Link on Page ${b.pageNumber} (${b.label})`;
+    appendRow("is-error", title, b.reason, b.pageNumber, [b.originalIndex], b.hotspotId);
   }
   for (const s of report.smallTouchTargets) {
     appendRow("is-warn", `Small iPad Touch Target on Page ${s.pageNumber} (${s.label})`, s.reason, s.pageNumber, [s.originalIndex]);
@@ -1867,7 +1985,6 @@ function runExport({ freeTestMode = false }) {
   }
 
   try {
-    const t0 = performance.now();
     const res = buildMergedLinkedPdf(state.sources, {
       hotspots: state.hotspots,
       stripExistingLinks: el.optStripLinks.checked,
@@ -1876,20 +1993,21 @@ function runExport({ freeTestMode = false }) {
       maxTabs: freeTestMode ? FREE_LIMITS.maxTabs : undefined,
       title: freeTestMode ? "TabLinkPDF 15-Page GoodNotes Test Export" : "TabLinkPDF Full Hyperlinked Planner",
     });
-    const elapsedMs = Math.round(performance.now() - t0);
     const filename = freeTestMode
       ? "TabLinkPDF_Free_15p_iPad_Test.pdf"
       : "TabLinkPDF_Full_GoodNotes_Planner.pdf";
 
     downloadBlob(res.bytes, filename, "application/pdf");
 
-    const summary = `Exported ${countLabel(res.stats.pageCount,"page")} · ${countLabel(res.stats.linkCount,"link")} (${res.stats.keptExistingLinks} original) · ${countLabel(res.stats.outlineCount,"bookmark")} · ${formatBytes(res.stats.byteLength)} (${elapsedMs} ms)` +
+    const summary = `Exported ${countLabel(res.stats.pageCount,"page")} · ${countLabel(res.stats.linkCount,"link")} (${res.stats.keptExistingLinks} original) · ${countLabel(res.stats.outlineCount,"bookmark")} · ${formatBytes(res.stats.byteLength)}` +
       (res.stats.retargetedLinks ? ` · Updated ${countLabel(res.stats.retargetedLinks,"destination")}.` : "") +
       (res.stats.strippedExistingLinks ? ` · Removed ${countLabel(res.stats.strippedExistingLinks,"original link")} by request.` : "") +
       (res.stats.omittedExistingLinks ? ` · Skipped ${countLabel(res.stats.omittedExistingLinks,"original link")} with a missing page, broken target or unsupported action.` : "");
+    el.exportFeedback.dataset.result = "ok";
     el.exportFeedback.textContent = summary;
     showToast("PDF ready. Test the links in your reader." + (res.stats.omittedExistingLinks ? " Some original links were skipped. See the export details." : ""), 3300);
   } catch (err) {
+    el.exportFeedback.dataset.result = "error";
     el.exportFeedback.textContent = `Export failed: ${err.message}`;
     showToast(`Export failed: ${err.message}`, 5000);
   }
@@ -2083,6 +2201,14 @@ function bindEvents() {
       daysInMonth: days, rows,
       firstTargetPage: firstTarget,
     });
+    // A previous month's page number can now belong to another PDF.
+    // Keep the earlier grid's rule IDs unique when that position is reused.
+    const used = new Set(state.hotspots.map(h => h.id));
+    for (const h of grid) {
+      const original = h.id;
+      for (let i = 2; used.has(h.id); i++) h.id = original + "-" + i;
+      used.add(h.id);
+    }
     state.hotspots.push(...grid);
     state.currentPage = sourcePage;
     state.selectedHotspotId = grid[0]?.id || null;
@@ -2131,6 +2257,10 @@ function bindEvents() {
     const entitlement = checkExportEntitlement({ feature: "json_preset_export" }, state.license);
     if (!entitlement.allowed) {
       openProDialog(entitlement.reason);
+      return;
+    }
+    if (state.lastAudit?.brokenLinks.some(b => b.hotspotId != null)) {
+      showToast("Choose a destination for each rule in Link Audit before saving.", 4500);
       return;
     }
     const json = exportLayoutPresetJson(state.hotspots, { name: "TabLinkPDF Colorway Preset" }, state.license);
@@ -2214,15 +2344,22 @@ function bindEvents() {
     }
   };
 
-  const syncInspectorToState = () => {
+  const syncInspectorToState = (event) => {
     const hs = state.hotspots.find((h) => h.id === state.selectedHotspotId);
     if (!hs) return;
     commitInspectorSnapshotIfPending();
-    hs.label = el.inpLabel.value.trim() || hs.label;
-    hs.targetPage = Math.max(1, Math.min(state.mergedPages.length || 1, Number(el.inpTarget.value) || 1));
-    hs.scope = el.inpScope.value;
-    if (hs.scope === "single") hs.sourcePage = state.currentPage;
-    if (hs.scope === "range") hs.pageRange = [2, Math.max(2, state.mergedPages.length)];
+    if (event.currentTarget === el.inpLabel) hs.label = el.inpLabel.value.trim() || hs.label;
+    if (event.currentTarget === el.inpTarget) {
+      hs.targetPage = Number.isFinite(el.inpTarget.valueAsNumber) ? el.inpTarget.valueAsNumber : null;
+    }
+    if (event.currentTarget === el.inpScope) {
+      hs.scope = el.inpScope.value;
+      delete hs.pageRanges;
+      delete hs.pageRange;
+      if (hs.scope === "single") hs.sourcePage = state.currentPage;
+      if (hs.scope === "range") hs.pageRange = [2, Math.max(2, state.mergedPages.length)];
+    }
+    el.exportFeedback.textContent = "";
     refreshInspector();
     refreshAuditAndStats();
     renderCanvas();
@@ -2252,6 +2389,7 @@ function bindEvents() {
       hs.scope = "all";
       hs.outline = true;
       delete hs.pageRange;
+      delete hs.pageRanges;
       refreshAllViews();
       showToast(`Applied "${hs.label}" across all ${totalPages} pages (${countTotalLinksToWrite()} total links)!`, 3200);
     });

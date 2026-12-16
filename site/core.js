@@ -1533,6 +1533,64 @@ function serializePdfObjectBytes(val) {
   return latin1ToBytes(serializePdfValue(val));
 }
 
+// A page number is only an address in one particular merge order. The
+// source IDs are per load, so two files can have the same name and size.
+// The mapping uses one-based positions. null means a page was removed.
+export function pageOrderMap(before, after) {
+  const starts = new Map();
+  for (const page of after) {
+    if (page.sourceId == null) throw new Error("Missing file ID.");
+    if (page.sourcePageIndex === 0) starts.set(page.sourceId, page.globalPageNumber);
+  }
+  const map = [null];
+  for (const old of before) {
+    const start = starts.get(old.sourceId);
+    map.push(start == null ? null : start + old.sourcePageIndex);
+  }
+  return map;
+}
+
+function ruleRanges(hs, total) {
+  return hs.pageRanges || [hs.pageRange || [1, total]];
+}
+
+// Keep one editable rule even when its source pages form several separate
+// ranges after a move. Never expand a removed destination to page one.
+export function rebaseHotspots(hotspots, map) {
+  const total = map.length - 1;
+  const move = page => Number.isInteger(page) && page >= 1 && page <= total ? map[page] : page;
+  const result = [];
+  for (const old of hotspots) {
+    const hs = { ...old, targetPage: move(old.targetPage) };
+    if (hs.scope === "single") {
+      hs.sourcePage = move(old.sourcePage);
+      if (hs.sourcePage == null) continue;
+    } else if (hs.scope === "range") {
+      const ranges = [];
+      for (const [first, last] of ruleRanges(old, total)) {
+        for (let p = first; p <= Math.min(last, total); p++) {
+          if (map[p] != null) ranges.push([map[p], map[p]]);
+        }
+        // A preset can refer to pages that have not yet been added.
+        if (last > total) ranges.push([Math.max(first, total + 1), last]);
+      }
+      if (!ranges.length) continue;
+      const runs = [];
+      for (const pair of ranges.sort((a,b) => a[0] - b[0])) {
+        const tail = runs[runs.length - 1];
+        if (tail && pair[0] <= tail[1] + 1) tail[1] = Math.max(tail[1], pair[1]);
+        else runs.push(pair);
+      }
+      delete hs.pageRange;
+      delete hs.pageRanges;
+      if (runs.length === 1) hs.pageRange = runs[0];
+      else hs.pageRanges = runs;
+    }
+    result.push(hs);
+  }
+  return result;
+}
+
 export function resolveHotspotsForPage(hotspots, pageNumber, totalPages, maxTabsLimit = null) {
   const result = [];
   let tabCountSeen = new Set();
@@ -1553,13 +1611,13 @@ export function resolveHotspotsForPage(hotspots, pageNumber, totalPages, maxTabs
     } else if (scope === "single") {
       applies = Number(hs.sourcePage) === pageNumber;
     } else if (scope === "range") {
-      const [startP, endP] = hs.pageRange || [1, totalPages];
-      applies = pageNumber >= startP && pageNumber <= Math.min(endP, totalPages);
+      applies = pageNumber <= totalPages && ruleRanges(hs, totalPages)
+        .some(([start, end]) => pageNumber >= start && pageNumber <= end);
     }
 
     if (applies) {
       // An absent destination is an audit finding, never a link to the last page.
-      const targetPage = Number(hs.targetPage);
+      const targetPage = hs.targetPage == null ? null : Number(hs.targetPage);
       result.push({ ...hs, targetPage });
     }
   }
@@ -1699,7 +1757,7 @@ export function buildMergedLinkedPdf(sources, config = {}) {
   for (const hs of hotspots) {
     const target = Number(hs.targetPage);
     if (!Number.isInteger(target) || target < 1 || target > sourcePageCount) {
-      throw new Error("Check the link destination for " + (hs.label || "an unnamed link") + " before exporting.");
+      throw new Error("Check the link destination for " + (hs.label || "an unnamed link") + " in Link Audit before exporting.");
     }
   }
 
@@ -1858,8 +1916,11 @@ export function buildMergedLinkedPdf(sources, config = {}) {
   let outlinesId = null;
   let outlineCount = 0;
   if (includeOutlines) {
-    const outlineEntries = [{ title: "Cover / Index (Page 1)", targetPage: 1 }];
-    const seen = new Set(["1"]);
+    const home = hotspots.find(hs => hs.group === "back-to-index")?.targetPage;
+    const cover = home && home <= totalPages ? home : 1;
+    const title = home > totalPages ? "First sample page" : "Cover / Index (Page " + cover + ")";
+    const outlineEntries = [{ title, targetPage: cover }];
+    const seen = new Set([String(cover)]);
     const tabSeen = new Set();
     for (const hs of hotspots) {
       if (maxTabsLimit !== null && hs.group === "sidebar-tab") {
@@ -1871,7 +1932,8 @@ export function buildMergedLinkedPdf(sources, config = {}) {
       if (hs.outline === false) continue;
       if (hs.group === "calendar-day") continue; // keep outline clean (tabs & custom sections)
       const tp = Number(hs.targetPage);
-      if (tp > totalPages || (hs.scope === "single" && hs.sourcePage > totalPages)) continue;
+      if (tp > totalPages || (hs.scope === "single" && hs.sourcePage > totalPages) ||
+          (hs.scope === "range" && ruleRanges(hs,sourcePageCount).every(([start]) => start > totalPages))) continue;
       const key = `${tp}:${hs.label}`;
       if (!seen.has(String(tp)) && !seen.has(key)) {
         seen.add(String(tp));
@@ -2267,7 +2329,9 @@ export function auditDocument(mergedPages, pendingHotspots = [], options = {}) {
             source: "studio-hotspot",
             pageNumber,
             label: hs.label,
-            reason: `Target page ${hs.targetPage} is outside document range (1..${totalPages})`,
+            hotspotId: hs.id,
+            reason: hs.targetPage == null ? "This link has no destination. Choose a new page or delete the link."
+              : `Target page ${hs.targetPage} is outside document range (1..${totalPages})`,
             rect: entry,
           });
         }
@@ -2475,8 +2539,13 @@ export function exportLayoutPresetJson(hotspots, metadata = {}, licenseStatus = 
   if (!check.allowed) {
     throw new Error(check.reason);
   }
+  if (hotspots.some(h => !Number.isSafeInteger(h.targetPage) || h.targetPage < 1)) {
+    throw new Error("Choose a destination for every link in Link Audit before saving this layout.");
+  }
+  // Older readers have no way to express a split range. Only opt into
+  // v2 when needed so they can reject such a file instead of widening it.
   const payload = {
-    schema: "tablinkpdf-layout-v1",
+    schema: hotspots.some(h => h.pageRanges) ? "tablinkpdf-layout-v2" : "tablinkpdf-layout-v1",
     exportedAt: new Date().toISOString(),
     name: metadata.name || "2027 Planner Tab Layout",
     hotspots: hotspots.map((h) => ({
@@ -2486,6 +2555,7 @@ export function exportLayoutPresetJson(hotspots, metadata = {}, licenseStatus = 
       scope: h.scope || "all",
       sourcePage: h.sourcePage ?? null,
       pageRange: h.pageRange ?? null,
+      pageRanges: h.pageRanges,
       targetPage: h.targetPage,
       outline: h.outline !== false,
       x: Math.round(h.x * 100000) / 100000,
@@ -2499,8 +2569,29 @@ export function exportLayoutPresetJson(hotspots, metadata = {}, licenseStatus = 
 
 export function importLayoutPresetJson(jsonText) {
   const parsed = JSON.parse(jsonText);
-  if (!parsed || parsed.schema !== "tablinkpdf-layout-v1" || !Array.isArray(parsed.hotspots)) {
-    throw new Error("Invalid TabLinkPDF preset file (expected schema 'tablinkpdf-layout-v1').");
+  if (!parsed || !["tablinkpdf-layout-v1","tablinkpdf-layout-v2"].includes(parsed.schema) || !Array.isArray(parsed.hotspots)) {
+    throw new Error("Choose a TabLinkPDF layout file (v1 or v2).");
+  }
+  const ids = new Set();
+  const positive = n => Number.isSafeInteger(Number(n)) && Number(n) > 0;
+  const validRange = pair => Array.isArray(pair) && pair.length === 2 &&
+    pair.every(positive) && Number(pair[0]) <= Number(pair[1]);
+  for (const [i,h] of parsed.hotspots.entries()) {
+    const id = String(h.id || `imported-${i + 1}`);
+    if (ids.has(id)) throw new Error("Two rules have the same ID. Check the original layout.");
+    ids.add(id);
+    if (!positive(h.targetPage) || (h.scope === "single" && !positive(h.sourcePage))) {
+      throw new Error("Missing or invalid page number in rule " + (i + 1) + ".");
+    }
+    if (h.pageRanges != null) {
+      if (parsed.schema !== "tablinkpdf-layout-v2" || h.scope !== "range" || h.pageRange != null ||
+          !Array.isArray(h.pageRanges) || !h.pageRanges.length || !h.pageRanges.every(validRange) ||
+          h.pageRanges.some((pair,j) => j && Number(pair[0]) <= Number(h.pageRanges[j-1][1]))) {
+        throw new Error("Invalid page ranges in rule " + (i + 1) + ".");
+      }
+    } else if (h.scope === "range" && !validRange(h.pageRange)) {
+      throw new Error("Invalid page range in rule " + (i + 1) + ".");
+    }
   }
   return parsed.hotspots.map((h, i) => ({
     id: String(h.id || `imported-${i + 1}`),
@@ -2509,7 +2600,8 @@ export function importLayoutPresetJson(jsonText) {
     scope: ["all", "single", "range"].includes(h.scope) ? h.scope : "all",
     sourcePage: h.sourcePage ? Number(h.sourcePage) : 1,
     pageRange: Array.isArray(h.pageRange) && h.pageRange.length === 2 ? h.pageRange.map(Number) : undefined,
-    targetPage: Math.max(1, Number(h.targetPage) || 1),
+    pageRanges: h.pageRanges?.map(pair => pair.map(Number)),
+    targetPage: Number(h.targetPage),
     outline: h.outline !== false,
     x: Number(h.x) || 0,
     y: Number(h.y) || 0,

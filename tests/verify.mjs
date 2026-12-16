@@ -17,6 +17,9 @@ import {
   FREE_LIMITS,
   auditDocument,
   composePdfPages,
+  pageOrderMap,
+  rebaseHotspots,
+  resolveHotspotsForPage,
   buildMergedLinkedPdf,
   checkExportEntitlement,
   exportLayoutPresetJson,
@@ -516,6 +519,52 @@ await test("Individual link changes follow their files, survive a round trip and
   assert.equal(JSON.stringify(raw),snapshot);
 });
 
+await test("Tabs, custom links, calendar days and split page ranges follow the same page in every merge order", () => {
+  const [a,b,c] = [parsedPart1,parsedAudit,parsedPart2].map((parsed,i)=>({id:i,name:"planner.pdf",parsed}));
+  const original = composePdfPages([a,b,c]);
+  const rules = [
+    ...generateSidebarTabsPreset({count:4,totalPages:24,targetPages:[2,12,16,24]}),
+    ...generateCalendarGridPreset({sourcePage:3,firstTargetPage:10,daysInMonth:9,totalPages:24}),
+    ...generateBackToIndexPreset({totalPages:24}),
+    {id:"by-hand",scope:"range",pageRange:[4,17],targetPage:13,x:0.1,y:0.2,w:0.1,h:0.05},
+  ];
+  const snapshot = JSON.stringify(rules);
+  const identity = page => [page.sourceId,page.sourcePageIndex];
+  const pairs = (pages,rules) => pages.flatMap((page,i) =>
+    resolveHotspotsForPage(rules,i+1,pages.length).map(hs =>
+      JSON.stringify([identity(page),hs.id,identity(pages[hs.targetPage-1])]))).sort();
+  for (const order of [[a,b,c],[a,c,b],[b,a,c],[b,c,a],[c,a,b],[c,b,a]]) {
+    const pages = composePdfPages(order);
+    const updated = rebaseHotspots(rules,pageOrderMap(original,pages));
+    assert.deepEqual(pairs(pages,updated),pairs(original,rules));
+    const roundtrip = rebaseHotspots(updated,pageOrderMap(pages,original));
+    assert.deepEqual(pairs(original,roundtrip),pairs(original,rules));
+    const sliced = parsePdf(buildMergedLinkedPdf(order,{
+      hotspots:updated, maxPages:15, stripExistingLinks:true,
+    }).bytes).pages;
+    for (const [i,page] of sliced.entries()) {
+      const expected = resolveHotspotsForPage(updated,i+1,24).filter(h => h.targetPage <= 15);
+      assert.deepEqual(page.existingLinks.map(l=>l.targetPageIndex+1),expected.map(h=>h.targetPage));
+    }
+  }
+  assert.equal(JSON.stringify(rules),snapshot);
+});
+
+await test("Removal never substitutes a page that happens to have the old number", () => {
+  const [a,b,c] = [parsedPart1,parsedAudit,parsedPart2].map((parsed,i)=>({id:i,name:"same.pdf",parsed}));
+  const old = composePdfPages([a,b,c]);
+  const retained = composePdfPages([a,c]);
+  const base = generateCalendarGridPreset({totalPages:24,sourcePage:2,firstTargetPage:14,daysInMonth:2});
+  const gone = {...base[0],sourcePage:12,targetPage:1};
+  const rules = rebaseHotspots([...base,gone],pageOrderMap(old,retained));
+  assert.deepEqual(rules.map(h=>h.targetPage),[null,11]);
+  const issues = auditDocument(retained,rules,{includeExisting:false}).brokenLinks;
+  assert.equal(issues.length,1);
+  assert.equal(issues[0].hotspotId,base[0].id);
+  assert.throws(()=>buildMergedLinkedPdf([a,c],{hotspots:rules}),/destination/i);
+  assert.throws(()=>buildMergedLinkedPdf([a,c,b],{hotspots:rules,maxPages:15}),/destination/i);
+});
+
 await test("Content streams decode ASCII85 and hex before Flate, with a fallback for invalid previews", () => {
   function onePage(filters,data) {
     // All parts and stream bytes are ASCII, so offsets equal string lengths.
@@ -615,6 +664,21 @@ await test("WebCrypto Ed25519 accepts valid Demo Pro & Pass keys and rejects tam
   );
   const presetJson = exportLayoutPresetJson(allHotspots, { name: "Sage 2027" }, proRes);
   const reImported = importLayoutPresetJson(presetJson);
+  assert.equal(JSON.parse(presetJson).schema,"tablinkpdf-layout-v1");
+  const [home] = generateBackToIndexPreset({totalPages:6});
+  const split = rebaseHotspots([home],[null,4,5,6,1,2,3]);
+  assert.deepEqual(split[0].pageRanges,[[1,3],[5,6]]);
+  const saved = exportLayoutPresetJson(split,{},proRes);
+  assert.equal(JSON.parse(saved).schema,"tablinkpdf-layout-v2");
+  const layout = importLayoutPresetJson(saved);
+  assert.deepEqual([1,2,3,4,5,6].map(p=>resolveHotspotsForPage(layout,p,6).length),[1,1,1,0,1,1]);
+  assert.throws(()=>importLayoutPresetJson(saved.replace("layout-v2","layout-v1")),/ranges/);
+  assert.throws(()=>exportLayoutPresetJson([{...home,targetPage:null}],{},proRes),/destination/i);
+  for (const pair of [[[0,1]],[[1,2],[2,4]],[[6,3]],[[1,2.5]],[]]) {
+    const invalid=JSON.parse(saved);
+    invalid.hotspots[0].pageRanges=pair;
+    assert.throws(()=>importLayoutPresetJson(JSON.stringify(invalid)),/ranges/);
+  }
   assert.equal(reImported.length, allHotspots.length);
 
   // Reject tampered payload (flip 1 character in payload while keeping original signature)
