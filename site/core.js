@@ -2204,6 +2204,20 @@ export async function verifyLicenseKey(keyString, nowDate = new Date(), publicKe
       return { valid: false, reason: "Cryptographic Ed25519 signature verification failed." };
     }
 
+    // Public test credentials from early releases must not confer paid access.
+    // Match only those exact, signed payloads, never names, prefixes or purchase dates.
+    const retired = [
+      '74a7bb328c7f8103cf7078801898ed0ac72f2fb49da05583a5b4d4f7e15163a0',
+      'c560affca84bc26590dbe5cbc37977e87b6ad5a63abdde835a02528b175ec601',
+      'd5fe7991cdf0e8a5bafa2c7d8ab404df652c90f2d1be10a953f83e1589764bce',
+    ];
+    const fingerprint = new Uint8Array(await globalThis.crypto.subtle.digest(
+      'SHA-256', new TextEncoder().encode(payloadB64)
+    ));
+    if (retired.includes(Array.from(fingerprint, octet => octet.toString(16).padStart(2, '0')).join(''))) {
+      return { valid: false, reason: 'This published test credential cannot activate a purchase. Please use your receipt.', payload: null };
+    }
+
     const payloadBytes = base64UrlToBytes(payloadB64);
     const payload = JSON.parse(new TextDecoder().decode(payloadBytes));
 

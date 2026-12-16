@@ -6,6 +6,7 @@
  * Free-Limit Gate, WebCrypto Ed25519 Accept & Reject, and strict Zero-Upload CSP.
  */
 
+import {temporaryLicenses} from './temporary-licenses.mjs';
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -36,12 +37,6 @@ const REPO_ROOT = path.resolve(__dirname, "..");
 const SITE_DIR = path.join(REPO_ROOT, "site");
 const SAMPLES_DIR = path.join(SITE_DIR, "samples");
 
-const DEMO_PRO_KEY =
-  "TPPRO-eyJleHAiOiIyMDI3LTEyLTMxIiwiaG9sZGVyIjoiSU5WRVNUT1ItREVNTyIsImlkIjoiVFAtUFJPLTIwMjYtREVNTzAxIiwicGxhbiI6InNob3BfcHJvIiwidiI6MX0.QrMGe6eKpj8RID-M1vnJ0AUXtaWnMpaB8V22p6IMRVey6e08pbdXnSC9vNkO9o6HM_TSsZfcBkJe4znXC3AJBw";
-const DEMO_PASS_KEY =
-  "TPPASS-eyJleHAiOiIyMDI3LTA2LTMwIiwiaG9sZGVyIjoiU0lOR0xFLVBMQU5ORVItUEFTUyIsImlkIjoiVFAtUEFTUy0yMDI2LURFTU8wMSIsInBsYW4iOiJzaW5nbGVfcGFzcyIsInYiOjF9.ABBHGKJiWcPqL4fMwMhlgnbV9gcfyEGLTYfOEW47kzDgTNjddC3XMgVFNIgOwcbzYg6aMmBI7aR8o9vf104qAA";
-const EXPIRED_KEY =
-  "TPPRO-eyJleHAiOiIyMDI1LTAxLTAxIiwiaG9sZGVyIjoiRVhQSVJFRC1URVNUIiwiaWQiOiJUUC1QUk8tRVhQSVJFRCIsInBsYW4iOiJzaW5nbGVfcGFzcyIsInYiOjF9.j1ZxTkdpjd79vp1nSVQ5e6QTeJt8YYH9-dvJKGtXShWKrtPUC1yhvkhJcgtlPaCP7CMuDMuh-lljBQkZviAmBg";
 
 let passed = 0;
 let failed = 0;
@@ -423,13 +418,21 @@ await test("Free-Limit Gate blocks >15 pages or >4 tabs on full export while all
 // 8. Real Offline WebCrypto Ed25519 License Verification (Accept & Reject)
 // ----------------------------------------------------------------------------
 await test("WebCrypto Ed25519 accepts valid Demo Pro & Pass keys and rejects tampered/expired/forged keys", async () => {
+  const tmp=temporaryLicenses();
+  const keyData={
+    demo_license_key:tmp.fixture('TPPRO',{v:1,plan:'shop_pro',id:'fixture',exp:'2027-12-31'}),
+    demo_pass_key:tmp.fixture('TPPASS',{v:1,plan:'single_pass',id:'fixture',exp:'2027-06-30'}),
+    expired_test_key:tmp.fixture('TPPASS',{v:1,plan:'single_pass',id:'fixture',exp:'2025-01-01'})
+  };
+  const verifyFixture=(key,now)=>verifyLicenseKey(key,now,tmp.rawHex);
+  assert.equal((await verifyLicenseKey(keyData.demo_license_key,new Date('2026-12-01'))).valid,false);
   // Accept valid Shop Pro key
-  const proRes = await verifyLicenseKey(DEMO_PRO_KEY, new Date("2026-12-01T12:00:00Z"));
+  const proRes = await verifyFixture(keyData.demo_license_key, new Date("2026-12-01T12:00:00Z"));
   assert.equal(proRes.valid, true, `Demo Pro key rejected: ${proRes.reason}`);
   assert.equal(proRes.plan, "shop_pro");
 
   // Accept valid Single-Planner Pass key
-  const passRes = await verifyLicenseKey(DEMO_PASS_KEY, new Date("2026-12-01T12:00:00Z"));
+  const passRes = await verifyFixture(keyData.demo_pass_key, new Date("2026-12-01T12:00:00Z"));
   assert.equal(passRes.valid, true, `Demo Pass key rejected: ${passRes.reason}`);
   assert.equal(passRes.plan, "single_pass");
 
@@ -443,23 +446,23 @@ await test("WebCrypto Ed25519 accepts valid Demo Pro & Pass keys and rejects tam
   assert.equal(reImported.length, allHotspots.length);
 
   // Reject tampered payload (flip 1 character in payload while keeping original signature)
-  const [prefixAndPayload, sig] = DEMO_PRO_KEY.split(".");
+  const [prefixAndPayload, sig] = keyData.demo_license_key.split(".");
   const tamperedPayload =
     prefixAndPayload.slice(0, -2) + (prefixAndPayload.slice(-2, -1) === "A" ? "B" : "A") + prefixAndPayload.slice(-1);
-  const resTamperedPayload = await verifyLicenseKey(`${tamperedPayload}.${sig}`, new Date("2026-12-01T12:00:00Z"));
+  const resTamperedPayload = await verifyFixture(`${tamperedPayload}.${sig}`, new Date("2026-12-01T12:00:00Z"));
   assert.equal(resTamperedPayload.valid, false, "Tampered payload must be rejected!");
 
   // Reject tampered signature (flip 1 character in signature)
   const tamperedSig = sig.slice(0, -2) + (sig.slice(-2, -1) === "A" ? "B" : "A") + sig.slice(-1);
-  const resTamperedSig = await verifyLicenseKey(`${prefixAndPayload}.${tamperedSig}`, new Date("2026-12-01T12:00:00Z"));
+  const resTamperedSig = await verifyFixture(`${prefixAndPayload}.${tamperedSig}`, new Date("2026-12-01T12:00:00Z"));
   assert.equal(resTamperedSig.valid, false, "Tampered signature must be rejected!");
 
   // Reject expired signed key
-  const resExpired = await verifyLicenseKey(EXPIRED_KEY, new Date("2026-12-01T12:00:00Z"));
+  const resExpired = await verifyFixture(keyData.expired_test_key, new Date("2026-12-01T12:00:00Z"));
   assert.equal(resExpired.valid, false, "Expired key must be rejected!");
 
   // Reject forged garbage key
-  const resGarbage = await verifyLicenseKey("TPPRO-ZmFrZQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
+  const resGarbage = await verifyFixture("TPPRO-ZmFrZQ.AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
   assert.equal(resGarbage.valid, false, "Forged garbage key must be rejected!");
 });
 
