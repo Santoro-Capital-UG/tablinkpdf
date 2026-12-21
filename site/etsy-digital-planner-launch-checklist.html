@@ -24,6 +24,8 @@
   <meta name="twitter:image:alt" content="TabLinkPDF">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./listing-files.css">
+  <script type="module" src="./listing-files.js"></script>
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -82,7 +84,7 @@
           "name": "Does the checklist inspect my files?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. It records the checks you mark. Use the PDF checker separately for supported links, then tap through the exported document."
+            "text": "You mark each item yourself. The optional file check reads names and sizes only. Use the PDF checker separately for supported links, then tap through the exported document."
           }
         },
         {
@@ -146,7 +148,7 @@
           <span class="eyebrow-pill">Planner checklist</span>
         </div>
         <h1>12 checks before you list a PDF planner on Etsy</h1>
-        <p class="tool-lead">Keep the final download open while you work through the list. Tick each check yourself. Progress stays in this browser if local storage is available.</p>
+        <p class="tool-lead">Keep the final download open while you work through the list. Tick each check yourself. Progress stays in this browser if local storage is available. <a href="#files">Check filenames and sizes</a>.</p>
       </div>
 
       <div class="tool-workbench checklist-workbench" id="etsy-qa-app">
@@ -329,8 +331,23 @@
   <main class="guide-main">
     <article class="guide-article">
 
+      <section id="files" aria-labelledby="check-files">
+        <h2 id="check-files">Will my planner PDFs fit on Etsy?</h2>
+        <p>Check up to five PDFs for one instant download. This tool looks at the names and sizes on your device. It never opens or uploads the files.</p>
+        <div class="picker">
+          <label><span class="btn">Choose planner PDFs</span><input type="file" accept=".pdf,application/pdf" multiple aria-label="Choose planner PDFs"></label>
+          <button type="button" data-example>Try two sample names</button>
+          <button type="button" data-reset hidden>Clear</button>
+        </div>
+        <p role="status" aria-atomic="true"></p>
+        <ol></ol>
+        <p data-next hidden><a href="./#auditor">Check destinations in my PDF</a> or <a href="./?demo=audit">fix a sample link</a>. Open the PDF again in Studio to run the link check.</p>
+        <p class="small">This uses 20 MB per file and a conservative filename check. A pass cannot guarantee acceptance. See <a href="https://help.etsy.com/hc/en-us/articles/115015628347-How-to-Manage-Your-Digital-Listings/" rel="noopener noreferrer" target="_blank">Etsy’s digital file rules</a>. List only work you made or designed yourself.</p>
+      </section>
+
+      <p><a href="./assets/etsy.mp4" target="_blank" rel="noopener noreferrer">Watch the filename check</a> (11s video). The example shows how replacing a space with a hyphen can fix a filename.</p>
       <h2 id="why-preflight">Start with the exact file a buyer will open</h2>
-      <p>A last-minute cover can shift an entire planner. Reopen a copy from the delivery folder and test its navigation again, even if the draft worked. When you offer both week starts, check each PDF separately.</p>
+      <p>A last-minute cover can shift an entire planner. Reopen a copy from the delivery folder and test its navigation again, even if the draft worked. When you offer both week starts, check each PDF separately. Compare the <a href="./2027-weekly-planner-goodnotes.html">Monday and Sunday examples</a>.</p>
         <p>For a comparison, open the <a href="./2027-goodnotes-digital-planner-hyperlink-template.html">free 2027 planner and page map</a>. January 1 falls on a Friday. Its column is 5 in a Monday-first grid and 6 in a Sunday-first grid.</p>
       <h2 id="step-2">Test one route, then try the awkward cases</h2>
       <p>Go from a month tab to a day and back to the index. Repeat at the end of February, on the last day before a file join and on December 31. Use the <a href="./?demo=audit">broken-link example</a> to see what a missing target looks like.</p>
@@ -341,7 +358,7 @@
         <div class="guide-cta-buttons"><a href="./" class="btn btn-ivory btn-lg">Open TabLinkPDF Studio</a></div>
       </div>
       <h2 id="faq">Questions from the workflow</h2>
-      <details class="guide-faq"><summary>Does the checklist inspect my files?</summary><p>No. It records the checks you mark. Use the <a href="./#auditor">PDF checker</a> separately for supported links, then tap through the exported document.</p></details>
+      <details class="guide-faq"><summary>Does the checklist inspect my files?</summary><p>You mark each item yourself. The optional file check reads names and sizes only. Use the <a href="./#auditor">PDF checker</a> separately for supported links, then tap through the exported document.</p></details>
       <details class="guide-faq"><summary>Can I save a record for each version?</summary><p>Copy the report and add the filename, date and device in your notes. Reset the checklist when you start another edition.</p></details>
     </article>
     <aside class="guide-sidebar" aria-label="Guide navigation">

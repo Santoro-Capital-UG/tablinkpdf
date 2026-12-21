@@ -4,7 +4,19 @@ Merge your planner PDFs, add clickable month tabs and repair individual links. T
 
 **[Try the 20-page demo](https://tablinkpdf.com/?demo=1&utm_source=github_tp&utm_medium=readme)** · [Download the free 2027 planner](site/samples/tablinkpdf-2027-planner.pdf) · [Check a PDF](https://tablinkpdf.com/?utm_source=github_tp&utm_medium=readme#auditor)
 
+## Free 2027 weekly planner
+
+[**Choose your week start and preview the PDF**](https://tablinkpdf.com/2027-weekly-planner-goodnotes?utm_source=weekly_readme&utm_medium=referral&utm_campaign=winter_2026_12) · [Monday PDF](site/samples/tablinkpdf-2027-weekly-monday.pdf) · [Sunday PDF](site/samples/tablinkpdf-2027-weekly-sunday.pdf)
+
+Tap a date to open its week. Tap a day heading to go back to the month. Both 67-page editions include 12 calendars, 53 weekly spreads and a notes page. The 2,161 links in each file stay inside the PDF. [Watch the 17-second preview](https://tablinkpdf.com/assets/weekly.mp4).
+
+Selling your own designs? [Check PDF filenames and sizes for an Etsy instant download](https://tablinkpdf.com/etsy-digital-planner-launch-checklist?utm_source=etsy_readme&utm_medium=referral&utm_campaign=winter_2026_12#files). Try the two example names to see why a space matters. The check runs on your device.
+
+To reproduce the planner files with Python 3, install ReportLab 4.4.10 and pypdf 7.3.1. Run `python3 scripts/build_weekbooks.py /tmp/tablinkpdf-example` and `python3 tests/verify-weekbooks.py /tmp/tablinkpdf-example`. The test checks dates, outlines and destination pages.
+
 ## Repair a link
+
+[Watch a 20-second link repair](https://tablinkpdf.com/assets/repair.mp4).
 
 [Try the broken-link example](https://tablinkpdf.com/?demo=audit&utm_source=github_tp&utm_medium=readme). Choose **Try link 2**, enter **4** in **Go to page** and select **Set destination**. Choose **Test Notes** and tap the outlined box. It should open page 4. Two other destinations still need attention.
 
