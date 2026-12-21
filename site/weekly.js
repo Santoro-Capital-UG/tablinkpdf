@@ -5,6 +5,7 @@ const pages={
   '15':'The second week of January, with one writing space for each day.',
   '67':'Notes page with a dot grid.'
 };
+const hosted=location.hostname==='tablinkpdf.com';
 let page='01';
 const picture=document.querySelector('#proof');
 const choices=document.querySelectorAll('input[name=start]');
@@ -15,7 +16,7 @@ function preview(){
   document.body.dataset.variant=variant;
   picture.src='./assets/weekly-'+variant+'-'+page+'.png';
   picture.alt=label+' start. '+pages[page];
-  document.querySelector('#take').href='./samples/tablinkpdf-2027-weekly-'+variant+'.pdf';
+  document.querySelector('#take').href='./samples/tablinkpdf-2027-weekly-'+variant+'.pdf'+(hosted?'?download=1':'');
   document.querySelector('#take').setAttribute('aria-label','Download the free PDF, '+label+' start');
   document.querySelector('#edition').textContent=label+' start · 67 pages · 606 KB · No account';
   document.querySelector('.folio-no').textContent=page+' / 67';
@@ -26,7 +27,10 @@ for(const button of buttons)button.addEventListener('click',()=>{
   page=button.dataset.page;
   preview();
 });
-if(location.hostname==='tablinkpdf.com'){
+if(hosted){
+  // Let the first-party server attach the file on a regular navigation.
+  // Static copies and the no-script fallback use the download attribute.
+  document.querySelector('#take').removeAttribute('download');
   document.querySelector('[data-offer="tablinkpdf-pass"]').href='/go/tablinkpdf-pass?from=weekly';
 }
 document.querySelector('#take').addEventListener('click',()=>{document.querySelector('#after').hidden=false});
