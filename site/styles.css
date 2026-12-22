@@ -4012,3 +4012,26 @@ body.studio-active:not(.hero-expanded) #see-two-parts { display:none; }
   .hero-cta-group .btn-link-quiet { text-align:center; padding: 8px; }
   .hero-cta-group { gap:3px; }
 }
+
+#month-review[hidden], #month-error[hidden] { display: none !important; }
+#month-review { display: grid; gap: 7px; }
+#month-review .hint, #month-dialog p { margin: 0; }
+#month-dialog { max-width: 630px; max-height: 94dvh; overscroll-behavior: contain; }
+#month-dialog .dialog-inner { gap: 14px; }
+#month-dialog .hint, #month-sources, #month-error { font-size: .92rem; line-height: 1.45; }
+#month-sources { background: var(--sage-soft); color: var(--sage-text); border-radius: 9px; padding: 10px 12px; max-height: 112px; overflow-y: auto; font-variant-numeric: tabular-nums; }
+#month-pages { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px 15px; }
+#month-pages label { display: grid; grid-template-columns: 1fr; gap: 3px; min-width: 0; font-size: .91rem; font-weight: 600; }
+#month-pages input { width: 100%; min-width: 0; font-size: 16px; height: 40px; font-variant-numeric: tabular-nums; }
+#month-pages input[aria-invalid="true"] { border-color: var(--accent); }
+#month-error { color: var(--text); font-weight: 600; }
+.month-actions { display: flex; justify-content: flex-end; gap: 12px; }
+#month-dialog .btn { white-space: normal; min-height: 42px; }
+@media (max-width: 540px) {
+  #month-dialog .dialog-inner { gap: 10px; padding: 14px; }
+  #month-dialog h2 { font-size: 1.3rem; line-height: 1.12; }
+  #month-pages { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 12px; }
+  #month-pages label { font-size: .83rem; gap: 2px; }
+  #month-dialog .hint, #month-sources, #month-error { font-size: .85rem; }
+  #month-dialog .btn { padding-inline: 12px; }
+}

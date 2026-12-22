@@ -197,7 +197,7 @@
 
       <section class="card step-card">
         <div class="card-head">
-          <h2>2. Add Monthly Tabs (1 Click)</h2>
+          <h2>2. Add Monthly Tabs</h2>
           <span id="badge-hotspot-count" class="pill pill-accent">0 rules</span>
         </div>
 
@@ -224,6 +224,10 @@
           <button type="button" id="btn-gen-tabs" class="btn btn-primary btn-block">
             Add Monthly Tabs to All Pages
           </button>
+          <div id="month-review" hidden>
+            <p class="hint" id="month-review-text"></p>
+            <button type="button" class="btn btn-secondary btn-block" id="review-months">Check month pages</button>
+          </div>
         </div>
       </section>
 
@@ -643,6 +647,24 @@
       <a href="./sitemap.xml">Sitemap</a>
     </nav>
   </footer>
+
+  <dialog id="month-dialog" class="pro-dialog" aria-labelledby="month-title" aria-describedby="month-note">
+    <form class="dialog-inner" id="month-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="month-title">Where does each tab go?</h2>
+        <button id="close-months" type="button" aria-label="Close month settings" class="btn btn-ghost btn-sm">✕</button>
+      </div>
+      <p class="hint" id="month-note"></p>
+      <p id="month-sources"></p>
+      <div id="month-pages"></div>
+      <p class="hint">Use the page numbers in the combined PDF. In the editor, check that each tap area lines up with its label.</p>
+      <p id="month-error" role="alert" hidden></p>
+      <div class="month-actions">
+        <button type="button" id="cancel-months" class="btn btn-secondary">Cancel</button>
+        <button type="submit" id="apply-months" class="btn btn-primary">Apply month pages</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- Accessible Pro Unlock & Pricing Modal -->
   <dialog id="pro-dialog" class="pro-dialog" closedby="any" aria-labelledby="pro-dialog-title">

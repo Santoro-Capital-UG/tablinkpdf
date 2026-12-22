@@ -8,6 +8,7 @@
 
 - Download the [complete 385-page 2027 planner](https://tablinkpdf.com/2027-goodnotes-digital-planner-hyperlink-template) without an account or payment.
 - [Try the 20-page demo](https://tablinkpdf.com/?demo=1), or load your own PDFs. Check internal destinations and preview taps in a simulated reader.
+- [Practice with two unlinked files](https://tablinkpdf.com/canva-pdf-merger-over-200-pages#workshop). Check the suggested month pages in the web studio and enter any missing ones.
 - Export a test copy of your own design with up to 15 pages and four master tabs. Links to pages outside the sample are omitted. Test the file in the reader you plan to use before purchasing.
 
 ## Single-Planner Pass

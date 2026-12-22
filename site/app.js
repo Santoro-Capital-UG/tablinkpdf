@@ -5,6 +5,8 @@
 
 import {
   FREE_LIMITS,
+  MONTH_LABELS,
+  MONTH_NAMES,
   MIN_TOUCH_TARGET_PT,
   auditDocument,
   composePdfPages,
@@ -308,6 +310,121 @@ function countSidebarTabs() {
   return state.hotspots.filter((h) => h.group === "sidebar-tab").length;
 }
 
+// Month destinations refer to the current combined document. PDF link
+// validity alone cannot tell whether a page really contains July.
+const monthDialog = document.getElementById("month-dialog");
+const monthFields = document.getElementById("month-pages");
+const monthError = document.getElementById("month-error");
+let pendingMonths = null;
+function monthlyRules() {
+  const tabs = state.hotspots.filter(h => h.group === "sidebar-tab");
+  if (tabs.length !== 12 || !tabs.every((h,i) => h.id === "tab-" + (i + 1))) return [];
+  return tabs;
+}
+
+function refreshMonthReview() {
+  const tabs = monthlyRules();
+  document.getElementById("month-review").hidden = !tabs.length;
+  const text = document.getElementById("month-review-text");
+  text.textContent = "";
+  if (!tabs.length) return;
+  const missing = tabs.filter(t => t.targetPage == null).length;
+  text.textContent = missing ? "Check missing destinations before export." :
+    "Check the page numbers and tap areas. " + tabs[6].label + " opens page " + tabs[6].targetPage + ".";
+}
+
+function setSidebarTabs(generated) {
+  pushUndoSnapshot("Set tab destinations");
+  state.hotspots = state.hotspots.filter(h => h.group !== "sidebar-tab");
+  state.hotspots.push(...generated);
+  state.selectedHotspotId = generated[0]?.id || null;
+  refreshAllViews();
+  showToast(generated.length + " tabs added. Check the destinations in your planner.");
+}
+
+function showMonths(tabs, editing) {
+  if (state.reading || tabs.length !== 12 || !state.mergedPages.length) return;
+  pendingMonths = { tabs, editing, document: state.mergedPages };
+  const n = state.mergedPages.length;
+  const empty = tabs.filter(t => t.targetPage == null).length;
+  document.getElementById("month-note").textContent = empty ?
+    (empty === 1 ? "One month needs a page number." : empty + " months need page numbers.") + " Fill in the blanks and check the suggested pages." :
+    "Check all twelve destinations against your planner. You can change any page number.";
+  let first = 1;
+  document.getElementById("month-sources").textContent = state.sources.map(s => {
+    const start = first;
+    first += s.parsed.pages.length;
+    return "File " + s.fileNumber + " · " + (first === start + 1 ? "page " + start : "pages " + start + "–" + (first - 1));
+  }).join("   /   ");
+  monthFields.replaceChildren();
+  tabs.forEach((tab,i) => {
+    const label = document.createElement("label");
+    label.className = "field-sm";
+    label.textContent = tab.label === MONTH_LABELS[i] ? MONTH_NAMES[i] : tab.label;
+    const field = document.createElement("input");
+    field.id = "month-page-" + (i+1);
+    field.type = "text";
+    field.autocomplete = "off";
+    field.inputMode = "numeric";
+    field.required = true;
+    field.placeholder = "Page";
+    if (tab.targetPage != null) field.value = String(tab.targetPage);
+    field.addEventListener("input", () => {
+      field.removeAttribute("aria-invalid");
+      monthError.hidden = true;
+    });
+    label.append(field);
+    monthFields.append(label);
+  });
+  monthError.hidden = true;
+  monthDialog.showModal();
+  monthDialog.scrollTop = 0;
+}
+
+document.getElementById("review-months").addEventListener("click", () => showMonths(monthlyRules(),true));
+for (const id of ["cancel-months","close-months"]) {
+  document.getElementById(id).addEventListener("click", () => monthDialog.close());
+}
+monthDialog.addEventListener("close", () => {
+  if (!monthDialog.open) {
+    pendingMonths = null;
+    monthFields.replaceChildren();
+  }
+});
+document.getElementById("month-form").addEventListener("submit", event => {
+  event.preventDefault();
+  if (!pendingMonths || !monthDialog.open) return;
+  const {tabs,editing,document:pages} = pendingMonths;
+  if (pages !== state.mergedPages || state.reading) {
+    monthDialog.close();
+    showToast("The file order changed. Please check the month pages again.");
+    return;
+  }
+  const numbers = [];
+  const fields = monthFields.querySelectorAll("input");
+  for (const field of fields) {
+    const raw = field.value.trim(), p = Number(raw);
+    if (!/^[0-9]+$/.test(raw) || !Number.isInteger(p) || p < 1 || p > pages.length) {
+      field.setAttribute("aria-invalid","true");
+      monthError.textContent = "Enter a page from 1 to " + pages.length + " for " + field.parentElement.textContent + ".";
+      monthError.hidden = false;
+      field.focus();
+      return;
+    }
+    numbers.push(p);
+  }
+  monthDialog.close();
+  if (!editing) {
+    setSidebarTabs(tabs.map((h,i) => ({...h,targetPage:numbers[i]})));
+  } else if (tabs.some((h,i) => h.targetPage !== numbers[i])) {
+    pushUndoSnapshot("Change month pages");
+    tabs.forEach((h,i) => { h.targetPage = numbers[i]; });
+    refreshAllViews();
+    showToast("Month destinations updated. Try the links in the simulator.");
+  }
+});
+
+
 function countTotalLinksToWrite() {
   const totalPages = state.mergedPages.length;
   if (!totalPages) return 0;
@@ -341,7 +458,8 @@ function syncStudioActiveChrome() {
   const hasDoc = state.mergedPages.length > 0;
   document.body.classList.toggle("studio-active", hasDoc);
   document.body.classList.toggle("has-demo", Boolean(hasDoc && state.demo));
-  el.btnGenTabs.disabled = !hasDoc;
+  el.btnGenTabs.disabled = !hasDoc || state.reading;
+  refreshMonthReview();
   el.btnExportFull.disabled = !hasDoc;
   const full = checkExportEntitlement({pageCount:state.mergedPages.length,tabCount:countSidebarTabs()},state.license);
   el.btnExportFull.textContent = !hasDoc ? "Export full planner" :
@@ -479,6 +597,7 @@ async function handleUploadedFiles(fileList) {
   const files = Array.from(fileList || []);
   if (!files.length || state.reading) return;
   state.reading = true;
+  el.btnGenTabs.disabled = true;
   const incoming = [];
   let failed = 0;
   try {
@@ -507,6 +626,7 @@ async function handleUploadedFiles(fileList) {
       " opened on your device." + (failed ? " Unreadable PDFs skipped: " + failed : ""));
   } finally {
     state.reading = false;
+    el.btnGenTabs.disabled = state.mergedPages.length === 0;
   }
 }
 
@@ -2113,7 +2233,7 @@ function bindEvents() {
   if (el.btnRedo) el.btnRedo.addEventListener("click", performRedo);
 
   document.addEventListener("keydown", (e) => {
-    if (el.proDialog?.open) return;
+    if (el.proDialog?.open || monthDialog.open) return;
     const tag = (e.target?.tagName || "").toUpperCase();
     const inInput = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || e.target?.isContentEditable;
     if (inInput) return;
@@ -2180,18 +2300,18 @@ function bindEvents() {
     }
     const count = Number(el.cfgTabCount.value) || 12;
     const edge = el.cfgTabEdge.value || "right";
-    pushUndoSnapshot(`Split ${count} ${edge} tabs`);
-    state.hotspots = state.hotspots.filter((h) => h.group !== "sidebar-tab");
+    if (state.reading) return;
     const generated = generateSidebarTabsPreset({
       totalPages: state.mergedPages.length,
       count,
       edge,
       mergedPages: state.mergedPages,
     });
-    state.hotspots.push(...generated);
-    state.selectedHotspotId = generated[0]?.id || null;
-    refreshAllViews();
-    showToast(`Created ${generated.length} master ${edge}-edge tabs across all ${state.mergedPages.length} pages!`);
+    if (count === 12 && generated.some(t => t.targetPage == null)) {
+      showMonths(generated,false);
+      return;
+    }
+    setSidebarTabs(generated);
   });
 
   el.btnGenCalendar.addEventListener("click", () => {

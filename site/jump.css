@@ -61,3 +61,17 @@
   .jump-controls { margin:.5rem 0; }
   .jump-case h2 { margin-bottom:.4rem; }
 }
+
+#workshop { scroll-margin-top: 6rem; }
+#workshop figure { margin: 22px 0 16px; }
+#workshop video { display: block; width: 100%; height: auto; aspect-ratio: 8/5; background: #f7f4ec; border: 1px solid var(--border-strong); border-radius: 12px; }
+#workshop figcaption { margin-top: 9px; font-size: .9rem; line-height: 1.5; color: var(--text-muted); }
+.exercise-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#workshop .exercise-inputs a { display: block; padding: 14px; border: 1px solid var(--border-strong); border-radius: 12px; color: var(--sage-text); line-height: 1.45; font-weight: 650; background: var(--sage-soft); text-decoration: none; }
+#workshop .exercise-inputs a:hover { border-color: var(--sage); text-decoration: underline; }
+.exercise-inputs span { display: block; font-size: .86rem; font-weight: 470; }
+.jump-hero .jump-meta a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+@media (max-width: 525px) {
+  .exercise-inputs { grid-template-columns: 1fr; gap: 8px; }
+  #workshop .exercise-inputs a { padding-block: 9px; }
+}

@@ -2062,22 +2062,30 @@ export function buildMergedLinkedPdf(sources, config = {}) {
 // ============================================================================
 
 export function detectMonthTargetPages(mergedPages) {
-  const found = new Array(12).fill(null);
+  // A repeated sidebar is not a month heading. Only use a distinct title
+  // on one page. Leave ambiguous months empty for the designer to set.
+  const candidates = MONTH_NAMES.map(() => []);
+  const names = MONTH_NAMES.map(name => name.toUpperCase());
+  const title = /^(?:(?:19|20|21)\d{2} )?([A-Z]+)(?: (?:19|20|21)\d{2})?(?:\s*(?:[-–—:·|]\s*)?(?:MONTHLY )?(?:CALENDAR|OVERVIEW|PLAN|PLANNER))?$/;
   for (let i = 0; i < mergedPages.length; i++) {
-    const page = mergedPages[i];
-    const { text } = extractPreviewCommands(page);
-    const upper = text.toUpperCase();
-    // Skip page 1 (Yearly Index) when scanning for dedicated monthly pages
-    if (i === 0) continue;
-    for (let m = 0; m < 12; m++) {
-      if (found[m] !== null) continue;
-      const fullUpper = MONTH_NAMES[m].toUpperCase();
-      if (upper.includes(`${fullUpper} 2027`) || upper.includes(`${fullUpper} -`) || upper.includes(`${fullUpper} OVERVIEW`)) {
-        found[m] = i + 1;
-      }
+    let rows;
+    try {
+      rows = extractPreviewCommands(mergedPages[i]).commands.filter(c => c.type === "text" && c.text.trim());
+    } catch { continue; }
+    const largest = rows.reduce((v,r) => Math.max(v, Math.abs(r.fontSize)),0);
+    if (!largest || !Number.isFinite(largest)) continue;
+    const matches = new Set();
+    for (const row of rows) {
+      if (Math.abs(row.fontSize) < largest * 0.85) continue;
+      const text = row.text.trim().replace(/\s+/g," ").toUpperCase();
+      const label = title.exec(text)?.[1];
+      let m = names.indexOf(label);
+      if (m < 0 && label) m = MONTH_LABELS.indexOf(label);
+      if (m >= 0) matches.add(m);
     }
+    if (matches.size === 1) candidates[[...matches][0]].push(i + 1);
   }
-  return found;
+  return candidates.map(hits => hits.length === 1 ? hits[0] : null);
 }
 
 export function generateSidebarTabsPreset(options = {}) {
@@ -2096,7 +2104,8 @@ export function generateSidebarTabsPreset(options = {}) {
   );
 
   const detectedMonths =
-    count === 12 && Array.isArray(options.mergedPages)
+    count === 12 && Array.isArray(options.mergedPages) &&
+    !(Array.isArray(options.targetPages) && MONTH_NAMES.every((_,i) => options.targetPages[i]))
       ? detectMonthTargetPages(options.mergedPages)
       : null;
 
@@ -2113,6 +2122,10 @@ export function generateSidebarTabsPreset(options = {}) {
       targetPage = detectedMonths[i];
     } else if (typeof options.step === "number" && options.step > 0) {
       targetPage = Math.max(1, Math.min(totalPages, startPage + i * options.step));
+    } else if (detectedMonths) {
+      // Equally spaced page numbers can pass a PDF link audit while opening
+      // the wrong month. Never silently use them for a real monthly layout.
+      targetPage = null;
     } else {
       const span = Math.max(1, totalPages - startPage);
       targetPage = Math.min(totalPages, startPage + Math.round((i * span) / Math.max(1, count - 1)));

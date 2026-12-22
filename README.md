@@ -6,6 +6,8 @@ A designer needs to link January in the first file to July in the second. In our
 
 [![January and July from the two input files](site/assets/jump-share.png)](https://tablinkpdf.com/canva-pdf-merger-over-200-pages?utm_source=studio_readme&utm_medium=referral&utm_campaign=two_files)
 
+[Try both practice files](https://tablinkpdf.com/canva-pdf-merger-over-200-pages#workshop) with a 27-second walkthrough. The studio suggests month pages from readable headings. When a heading is missing, illustrated, or appears more than once, enter the destination yourself. Use **Check month pages** to review all twelve. Test the tap areas against your own artwork.
+
 [Try your PDFs](https://tablinkpdf.com/#files) in your browser without uploading them. Add tabs or draw your own links. If your planner is over 15 pages or four master tabs, choose **Check full export before paying** and try a jump in your reader. Very large projects may exceed the local preview limit.
 
 For one complete planner, the [Single-Planner Pass](https://santorocapital.gumroad.com/l/tablinkpdf-pass) costs $15 once. Revise and export it for 14 days from purchase. The saved PDF keeps working after the pass ends. The check is free.

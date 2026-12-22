@@ -4,6 +4,8 @@
 
 ## Examples and limits
 
+- [Free two-file exercise](https://tablinkpdf.com/canva-pdf-merger-over-200-pages#workshop) includes both input PDFs and a 27-second screen recording. The editor suggests destinations from clear English month headings. Set missing pages manually and check every tap area.
+
 - [Link two Canva exports in one planner](https://tablinkpdf.com/canva-pdf-merger-over-200-pages). The two original files have 189 and 196 pages. In this example, 2,310 of the 4,620 month-tab links jump between files. [Open a two-page sample](https://tablinkpdf.com/samples/tablinkpdf-january-july.pdf) with working JUL and JAN tabs. In the studio, test a jump in your own design before paying $15 once for full export of one planner. Revisions are included for 14 days from purchase.
 
 - Imported pages are previewed locally with a bundled copy of PDF.js. Unsupported artwork or fonts can look different. Always check the exported copy in a PDF reader.

@@ -18,3 +18,11 @@ for (const button of [hit,next]) {
   button.hidden = false;
   button.addEventListener("click",switchPage);
 }
+
+// Preserve ordinary links on static mirrors. The hosted app also serves
+// an attachment so mobile readers can save the inputs before importing.
+if (location.hostname === "tablinkpdf.com") {
+  for (const link of document.querySelectorAll(".jump-download,#input-a,#input-b")) {
+    link.href += "?download=1";
+  }
+}
