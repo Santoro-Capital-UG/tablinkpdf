@@ -23,6 +23,10 @@
 
 [Activate Shop Pro](https://activate.tablinkpdf.com/activate?product=tablinkpdf-pro)
 
-Gumroad shows the final price at checkout. Keep your working tab open. After payment, verify the purchase on the activation page and paste the resulting key into that tab. Reloading clears your open project. The ZIP includes a standalone editor. The web studio also offers the two-page link test. Your PDF stays on your device. Large files use browser memory. Some encrypted PDFs and complex link types may require the original design file.
+Gumroad shows the final price at checkout. Keep your working tab open. After payment, verify the purchase on the activation page and paste the resulting key into that tab. Reloading clears your open project. The Gumroad ZIP includes the original standalone editor, sample planner and quick start guide. Your PDF stays on your device. Large files use browser memory. Some encrypted PDFs and complex link types may require the original design file.
+
+## Working offline
+
+Use the [updated standalone editor for desktop](https://tablinkpdf.com/assets/tablinkpdf-editor-2026-12-22.zip) for the two-page test and editable month destinations. If you have an earlier copy, check every month before exporting. The original editor can misplace a tab when it cannot read the month heading. Extract the update separately and open TabLinkPDF.html. Choose Unlock Pro and paste your current key. This update has the same free limits. It includes no license key and does not change your purchase term.
 
 [Operator and privacy information](https://tablinkpdf.com/imprint)

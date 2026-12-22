@@ -14,6 +14,10 @@ For one complete planner, the [Single-Planner Pass](https://santorocapital.gumro
 
 **[Try the 20-page demo](https://tablinkpdf.com/?demo=1&utm_source=github_tp&utm_medium=readme)** · [Download the free 2027 planner](site/samples/tablinkpdf-2027-planner.pdf) · [Check a PDF](https://tablinkpdf.com/?utm_source=github_tp&utm_medium=readme#auditor)
 
+## Already working offline?
+
+[Download the updated standalone editor](https://tablinkpdf.com/assets/tablinkpdf-editor-2026-12-22.zip) for desktop. Earlier copies can suggest the wrong month page when a heading is missing or hard to read. Extract this ZIP separately, open **TabLinkPDF.html**, and check the destinations before exporting. A two-page proof is free. A valid key still unlocks the full planner. Finish any open project before changing editors.
+
 ## Free 2027 weekly planner
 
 [**Choose your week start and preview the PDF**](https://tablinkpdf.com/2027-weekly-planner-goodnotes?utm_source=weekly_readme&utm_medium=referral&utm_campaign=winter_2026_12) · [Monday PDF](site/samples/tablinkpdf-2027-weekly-monday.pdf) · [Sunday PDF](site/samples/tablinkpdf-2027-weekly-sunday.pdf)
