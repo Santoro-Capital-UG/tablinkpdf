@@ -24,6 +24,8 @@ import {
 } from "./core.js";
 import { SAMPLES, decodeSampleBytes } from "./samples_bundle.js";
 import { previewFor, forgetPreview } from "./pdf-preview.js";
+import { demoTestTabs, skippedTargets } from "./export-proof.js";
+import { proofDialog } from "./proof-dialog.js";
 
 const STORAGE_LICENSE_KEY = "tablinkpdf_license_key_v1";
 const STORAGE_THEME_KEY = "tablinkpdf_theme_v1";
@@ -341,6 +343,13 @@ function syncStudioActiveChrome() {
   document.body.classList.toggle("has-demo", Boolean(hasDoc && state.demo));
   el.btnGenTabs.disabled = !hasDoc;
   el.btnExportFull.disabled = !hasDoc;
+  const full = checkExportEntitlement({pageCount:state.mergedPages.length,tabCount:countSidebarTabs()},state.license);
+  el.btnExportFull.textContent = !hasDoc ? "Export full planner" :
+    full.allowed ? (full.tier === "free" ? "Export PDF free" : "Export full planner") :
+    (state.demo === "merge" ? "Test a link across files" : "Check full export before paying");
+  document.querySelector(".export-price").textContent = hasDoc && full.allowed ?
+    (full.tier === "free" ? "This file fits the free limit. No pass needed." : "Your plan covers the full export.") :
+    "Test links free. The full planner costs $15 once, including revisions for 14 days from purchase.";
   el.btnExportFreeTest.disabled = !hasDoc;
   document.getElementById("example-note").hidden = !(hasDoc && state.demo);
   if (!hasDoc) {
@@ -1949,7 +1958,16 @@ function refreshAllViews() {
 // Export Actions & Entitlement Enforcement
 // ============================================================================
 
-function openProDialog(limitMessage = null) {
+let proof;
+function openProDialog(limitMessage = null, check = false) {
+  if (check) {
+    proof.open(state.sources, {
+      hotspots:state.hotspots, stripExistingLinks:el.optStripLinks.checked,
+      includeOutlines:el.optOutlines.checked
+    },state.currentPage, state.demo === "merge");
+  } else {
+    proof.reset();
+  }
   if (limitMessage) {
     el.dialogLimitBanner.textContent = limitMessage;
     el.dialogLimitBanner.classList.remove("hidden");
@@ -1962,6 +1980,7 @@ function openProDialog(limitMessage = null) {
   } else {
     el.proDialog.setAttribute("open", "");
   }
+  el.proDialog.scrollTop = 0;
 }
 
 function runExport({ freeTestMode = false }) {
@@ -1979,14 +1998,14 @@ function runExport({ freeTestMode = false }) {
       state.license
     );
     if (!entitlement.allowed) {
-      openProDialog(entitlement.reason);
+      openProDialog(null,true);
       return;
     }
   }
 
   try {
     const res = buildMergedLinkedPdf(state.sources, {
-      hotspots: state.hotspots,
+      hotspots: freeTestMode && state.demo === "merge" ? demoTestTabs(state.hotspots) : state.hotspots,
       stripExistingLinks: el.optStripLinks.checked,
       includeOutlines: el.optOutlines.checked,
       maxPages: freeTestMode ? FREE_LIMITS.maxPages : undefined,
@@ -1999,10 +2018,13 @@ function runExport({ freeTestMode = false }) {
 
     downloadBlob(res.bytes, filename, "application/pdf");
 
+    const outside = freeTestMode ? skippedTargets(state.mergedPages,el.optStripLinks.checked) : 0;
+    const skipped = res.stats.omittedExistingLinks - outside;
     const summary = `Exported ${countLabel(res.stats.pageCount,"page")} · ${countLabel(res.stats.linkCount,"link")} (${res.stats.keptExistingLinks} original) · ${countLabel(res.stats.outlineCount,"bookmark")} · ${formatBytes(res.stats.byteLength)}` +
       (res.stats.retargetedLinks ? ` · Updated ${countLabel(res.stats.retargetedLinks,"destination")}.` : "") +
       (res.stats.strippedExistingLinks ? ` · Removed ${countLabel(res.stats.strippedExistingLinks,"original link")} by request.` : "") +
-      (res.stats.omittedExistingLinks ? ` · Skipped ${countLabel(res.stats.omittedExistingLinks,"original link")} with a missing page, broken target or unsupported action.` : "");
+      (outside ? ` · ${countLabel(outside,"original link")} left out because the destination is beyond page 15.` : "") +
+      (skipped > 0 ? ` · Skipped ${countLabel(skipped,"original link")} with a missing page, broken target or unsupported action.` : "");
     el.exportFeedback.dataset.result = "ok";
     el.exportFeedback.textContent = summary;
     showToast("PDF ready. Test the links in your reader." + (res.stats.omittedExistingLinks ? " Some original links were skipped. See the export details." : ""), 3300);
@@ -2017,12 +2039,15 @@ function runExport({ freeTestMode = false }) {
 // Offline WebCrypto Ed25519 License Persistence
 // ============================================================================
 
+let licenseRevision = 0;
 async function applyLicenseKey(keyStr, silent = false) {
+  const request = ++licenseRevision;
   const res = await verifyLicenseKey(keyStr);
+  if (request !== licenseRevision) return false;
   if (res.valid) {
     state.license = res;
     try {
-      localStorage.setItem(STORAGE_LICENSE_KEY, keyStr.trim());
+      if (!silent) localStorage.setItem(STORAGE_LICENSE_KEY, keyStr.trim());
     } catch {
       // ignore storage errors in private mode
     }
@@ -2048,7 +2073,9 @@ async function applyLicenseKey(keyStr, silent = false) {
 // ============================================================================
 
 function bindEvents() {
-  document.getElementById("choose-empty-pdf").addEventListener("click", () => el.fileInput.click());
+  for (const id of ["choose-empty-pdf","start-own-planner"]) {
+    document.getElementById(id).addEventListener("click", () => el.fileInput.click());
+  }
   // Theme toggle: Light-First Atelier Palette by default
   let savedTheme = null;
   try {
@@ -2436,6 +2463,34 @@ function bindEvents() {
     button.href = location.hostname === "tablinkpdf.com" ? new URL(direct).pathname.replace("/l/", "/go/") : direct;
   }
 
+  proof = proofDialog(el.proDialog,downloadBlob,() => el.fileInput.click(),() => {
+    setMode("editor");
+    el.canvas.scrollIntoView({block:"center"});
+  });
+
+  // Preserve the unsaved planner if activation happens in a different
+  // same-origin tab. Verify the signed key locally in this tab as well.
+  window.addEventListener("storage",async event => {
+    if (event.key !== STORAGE_LICENSE_KEY && event.key !== null) return;
+    let saved;
+    try {
+      if (event.storageArea !== localStorage) return;
+      saved = localStorage.getItem(STORAGE_LICENSE_KEY);
+    } catch { return; }
+    if (!saved) {
+      licenseRevision++;
+      state.license = null;
+      el.activeLicenseActions.classList.add("hidden");
+      el.licenseFeedback.textContent = "";
+      refreshAuditAndStats();
+      return;
+    }
+    if (await applyLicenseKey(saved,true)) {
+      if (el.proDialog.open) el.proDialog.close();
+      showToast("Pass activated in another tab. You can export this PDF now.", 5400);
+    }
+  });
+
   el.licenseForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const ok = await applyLicenseKey(el.inputLicenseKey.value, false);
@@ -2445,6 +2500,7 @@ function bindEvents() {
   });
 
   el.btnRemoveLicense.addEventListener("click", () => {
+    licenseRevision++;
     state.license = null;
     try {
       localStorage.removeItem(STORAGE_LICENSE_KEY);
@@ -2481,10 +2537,14 @@ async function init() {
       document.getElementById("add-files-title").textContent = "Check your PDF links";
       document.getElementById("add-files-hint").textContent = "Choose a PDF to check page destinations, small targets and overlaps on this device.";
     }
+    if (hash === "#auditor" || hash === "#audit" || hash === "#files") {
+      document.getElementById("auditor").scrollIntoView({block:"start"});
+    }
   };
 
   if (demoParam === "1") {
     load20PageMergeDemo({ autoDemo: true });
+    if (location.hash === "#link-test" && state.demo === "merge") openProDialog(null,true);
   } else if (demoParam === "audit") {
     loadBrokenLinkAuditDemo();
   } else {

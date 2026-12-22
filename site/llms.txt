@@ -4,6 +4,8 @@
 
 ## Examples and limits
 
+- [Link two Canva exports in one planner](https://tablinkpdf.com/canva-pdf-merger-over-200-pages). The two original files have 189 and 196 pages. In this example, 2,310 of the 4,620 month-tab links jump between files. [Open a two-page sample](https://tablinkpdf.com/samples/tablinkpdf-january-july.pdf) with working JUL and JAN tabs. In the studio, test a jump in your own design before paying $15 once for full export of one planner. Revisions are included for 14 days from purchase.
+
 - Imported pages are previewed locally with a bundled copy of PDF.js. Unsupported artwork or fonts can look different. Always check the exported copy in a PDF reader.
 
 - [Free 2027 weekly planner](https://tablinkpdf.com/2027-weekly-planner-goodnotes) with Monday and Sunday starts. Each PDF has 67 pages, 53 weeks and 2,161 internal links. The page also shows a PDF link repair.

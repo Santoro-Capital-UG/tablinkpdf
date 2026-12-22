@@ -36,7 +36,7 @@
       "headline": "12 checks before you list a PDF planner on Etsy",
       "inLanguage": "en",
       "url": "https://tablinkpdf.com/etsy-digital-planner-launch-checklist",
-      "dateModified": "2026-12-16",
+      "dateModified": "2026-12-22",
       "description": "Check the exported PDF, test the links on a device and open your final download before publishing an Etsy listing. Save progress in this browser.",
       "image": "https://tablinkpdf.com/assets/og-card.png",
       "author": {
@@ -125,7 +125,7 @@
     </a>
 
     <nav class="topbar-actions" aria-label="Tool navigation">
-      <a href="./?demo=audit" class="btn btn-primary btn-sm">Free Broken-Link Checker</a>
+      <a href="./#auditor" class="btn btn-primary btn-sm">Check my PDF links</a>
       <a href="./?demo=1" class="btn btn-outline btn-sm">20-Page Demo</a>
       <a href="./goodnotes-page-size-calculator.html" class="btn btn-ghost btn-sm">Tab Size Calc</a>
       <a href="./2027-calendar-dates-generator.html" class="btn btn-ghost btn-sm">2027 Split Calc</a>
@@ -314,7 +314,7 @@
           </div>
 
           <div class="export-buttons">
-            <a href="./?demo=audit" class="btn btn-primary btn-block">Run Free Broken-Link Checker</a>
+            <a href="./#auditor" class="btn btn-primary btn-block">Check my PDF links</a>
             <a href="./?demo=1" class="btn btn-secondary btn-block">Open 20-Page Studio Demo</a>
           </div>
 
@@ -353,9 +353,9 @@
       <p>Go from a month tab to a day and back to the index. Repeat at the end of February, on the last day before a file join and on December 31. Use the <a href="./?demo=audit">broken-link example</a> to see what a missing target looks like.</p>
         <p>Try your final file at normal zoom in the readers you plan to name. See the <a href="https://support.goodnotes.com/hc/en-us/articles/4406218761231-Open-Hyperlinks-in-an-Imported-PDF">Goodnotes instructions for links in imported PDFs</a>.</p>
       <div class="guide-cta-banner">
-        <h2>Try a small export first</h2>
-        <p>Save up to 15 pages with four master tabs for free. Test the file in your reader. A $15 pass covers full exports for 14 days from purchase.</p>
-        <div class="guide-cta-buttons"><a href="./" class="btn btn-ivory btn-lg">Open TabLinkPDF Studio</a></div>
+        <h2>Test the link before you list your planner</h2>
+        <p>Test a jump in your own PDF for free. Export one complete planner for $15 once, including revisions for 14 days from purchase. Your downloaded PDF keeps working when the pass ends.</p>
+        <div class="guide-cta-buttons"><a href="./canva-pdf-merger-over-200-pages.html" class="btn btn-ivory btn-lg">Try a link between two PDFs</a></div>
       </div>
       <h2 id="faq">Questions from the workflow</h2>
       <details class="guide-faq"><summary>Does the checklist inspect my files?</summary><p>You mark each item yourself. The optional file check reads names and sizes only. Use the <a href="./#auditor">PDF checker</a> separately for supported links, then tap through the exported document.</p></details>
@@ -551,7 +551,7 @@
         checkboxes.forEach(function (cb, idx) {
           lines.push((cb.checked ? "[x] " : "[ ] ") + (idx + 1) + ". " + cb.dataset.label);
         });
-        lines.push("", "Try the PDF checker: https://tablinkpdf.com/?demo=audit");
+        lines.push("", "Check your PDF at https://tablinkpdf.com/#auditor");
         var report = lines.join("\n");
 
         function done() {

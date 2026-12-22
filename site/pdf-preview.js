@@ -292,3 +292,42 @@ export function previewFor(source, index, width, height, redraw) {
   });
   return frame;
 }
+
+// Render a two-page proof separately from the editor's last active page.
+// Neither annotation actions nor interactive document layers are enabled.
+export async function renderProofImages(bytes, signal) {
+  const {pdf,worker} = await (library ??= start());
+  if (signal.aborted) return;
+  const task = pdf.getDocument({
+    worker, data:bytes.slice(), useWorkerFetch:false, useWasm:false,
+    enableXfa:false, useSystemFonts:true, stopAtErrors:true,
+    disableAutoFetch:true, disableStream:true, disableRange:true,
+    canvasMaxAreaInBytes:33554432, verbosity:0,
+  });
+  const destroy = () => { task.destroy().catch(() => {}); };
+  signal.addEventListener("abort", destroy, {once:true});
+  try {
+    const doc = await task.promise;
+    if (doc.numPages !== 2) throw Error("Expected two pages.");
+    const sheets = [];
+    for (let i=1;i<=2;i++) {
+      if (signal.aborted) return;
+      const page = await doc.getPage(i);
+      const full = page.getViewport({scale:1});
+      const viewport = page.getViewport({scale:Math.min(600/full.width,430/full.height)});
+      if (!(viewport.width >= 1 && viewport.height >= 1)) throw Error("Page too narrow for preview.");
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      canvas.setAttribute("aria-hidden","true");
+      try {
+        await page.render({canvas,viewport,annotationMode:pdf.AnnotationMode.DISABLE}).promise;
+        sheets.push(canvas);
+      } finally { page.cleanup(); }
+    }
+    return sheets;
+  } finally {
+    signal.removeEventListener("abort", destroy);
+    if (!signal.aborted) destroy();
+  }
+}

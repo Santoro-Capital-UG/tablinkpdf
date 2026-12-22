@@ -1,0 +1,20 @@
+// Two Poppler renderings of the downloadable PDF, using its linked tab rectangles.
+const january = document.getElementById("jump-january");
+const july = document.getElementById("jump-july");
+const hit = document.getElementById("jump-tap");
+const next = document.getElementById("jump-other");
+const heading = document.querySelector(".jump-case h2");
+function switchPage() {
+  const showJuly = july.hidden;
+  january.hidden = showJuly;
+  july.hidden = !showJuly;
+  document.getElementById("jump-position").textContent = showJuly ? "July · Page 190 · File 2" : "January · Page 3 · File 1";
+  heading.textContent = showJuly ? "Tap JAN to go back" : "Try the July tab";
+  hit.setAttribute("aria-label",showJuly ? "Return to January on page 3" : "Jump to July on page 190");
+  hit.classList.toggle("back",showJuly);
+  next.textContent = showJuly ? "Go to January" : "Go to July";
+}
+for (const button of [hit,next]) {
+  button.hidden = false;
+  button.addEventListener("click",switchPage);
+}
