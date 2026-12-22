@@ -75,3 +75,4 @@
   .exercise-inputs { grid-template-columns: 1fr; gap: 8px; }
   #workshop .exercise-inputs a { padding-block: 9px; }
 }
+@media (max-width: 525px) { #workshop { scroll-margin-top: 7.5rem; } }
