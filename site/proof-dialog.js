@@ -59,10 +59,14 @@ export function proofDialog(dialog, download, selectFiles, editor) {
       save.disabled = false;
       const jan = example && jump.from === 1 && jump.to === 10 && jump.i === 6 && pair.back?.i === 0 &&
         Math.abs(jump.region.y-.5)<.001 && Math.abs(pair.back.region.y-42/612)<.001;
-      const instruction = jan
+      let instruction = jan
         ? "Tap JUL on the January sheet, then JAN on the July sheet. Only these two tabs work in the test PDF."
         : "In your test PDF, page " + (jump.from+1) + " and page " + (jump.to+1) +
           " become pages 1 and 2. " + (pair.back ? "Only this jump and one return link are active." : "Only this jump is active.");
+      WEB_LESSON: if (example && jump.from === 2 && jump.to === 189 && jump.i === 6 && pair.back?.i === 0 &&
+          Math.abs(jump.region.y-.5)<.001 && Math.abs(pair.back.region.y-42/612)<.001) {
+        instruction = "July opens on page 190. In the two-page test, tap JUL on January, then JAN on July. Only those two tabs work.";
+      }
       caption.textContent = instruction;
       const controller = render = new AbortController();
       renderProofImages(proof,controller.signal).then(result => {
@@ -105,6 +109,10 @@ export function proofDialog(dialog, download, selectFiles, editor) {
     title.textContent = demo ? "Try a link between two PDFs" : "Check your full export";
     subtitle.textContent = demo ? "This example joins two 10-page files. Try it before you use your own design." :
       "We built and reopened a copy in this tab. Try a link in the reader your customers use.";
+    WEB_LESSON: if (demo && sources.some(source => source.workshop)) {
+      title.textContent = "Test the planner tabs";
+      subtitle.textContent = "We joined the practice PDFs and added monthly tabs. Check a jump in your own reader for free.";
+    }
     status.textContent = "";
     plans.hidden = trust.hidden = true;
     own.hidden = cost.hidden = !demo;

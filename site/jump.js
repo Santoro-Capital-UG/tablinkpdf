@@ -26,3 +26,22 @@ if (location.hostname === "tablinkpdf.com") {
     link.href += "?download=1";
   }
 }
+
+// Share only the public exercise. Leave the teacher's own referral and any
+// other query parameters behind, including on the GitHub Pages mirror.
+const copy = document.getElementById("copy-class");
+const note = document.getElementById("copy-note");
+const lesson = "https://tablinkpdf.com/canva-pdf-merger-over-200-pages?utm_source=class_shared#workshop";
+copy.hidden = false;
+copy.addEventListener("click", async () => {
+  note.hidden = false;
+  try {
+    await navigator.clipboard.writeText(lesson);
+    note.textContent = "Class link copied. It opens the question before students see the answer.";
+  } catch {
+    note.textContent = "Select and copy the class link below.";
+    const url = document.createElement("span");
+    url.textContent = lesson;
+    note.append(url);
+  }
+});

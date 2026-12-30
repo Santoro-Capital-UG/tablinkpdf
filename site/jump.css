@@ -63,6 +63,25 @@
 }
 
 #workshop { scroll-margin-top: 6rem; }
+.skip-lesson { position: absolute; z-index: 100; left: 12px; top: -8rem; padding: 14px; background:var(--surface); color: var(--text); }
+.skip-lesson:focus { position: fixed; top: 8px; }
+#practice-title { font-size:clamp(1.45rem,3vw,2rem); text-wrap:balance; }
+.lesson-start { display:flex; flex-wrap:wrap; align-items:center; gap:12px 18px; margin:18px 0 12px; }
+#open-lesson { min-height:48px; color:white; background:#963e25; border-color:#963e25; text-decoration:none; padding:12px 18px; text-align:center; font-size:1rem; line-height:1.35; white-space:normal; }
+#open-lesson:hover { background:#74301c; border-color:#74301c; }
+#workshop .lesson-start p { flex:1 1 232px; font-size:.94rem; line-height:1.55; margin:0; }
+#workshop .class-resources { display:flex; flex-wrap:wrap; align-items:center; gap:0 20px; margin:0; padding-bottom:12px; border-bottom:1px solid var(--border); }
+#workshop .class-resources a, .copy-class, .lesson-share { display:inline-flex; align-items:center; min-height:44px; margin:0; padding:0; color:var(--sage-text); font:600 .94rem/1.5 var(--font-sans); text-decoration:underline; text-underline-offset:3px; touch-action:manipulation; }
+.copy-class { appearance:none; border:none; background:none; cursor:pointer; }
+.copy-class[hidden], #copy-note[hidden] { display:none; }
+#workshop .class-resources a:hover, .copy-class:hover, .lesson-share:hover { color:var(--text); }
+#workshop :is(a,button):focus-visible, .lesson-share:focus-visible, .skip-lesson:focus-visible { outline:3px solid var(--sage-text); outline-offset:3px; }
+#copy-note { margin:0; font-size:.94rem; overflow-wrap:anywhere; }
+#copy-note span { display:block; -webkit-user-select:all; user-select:all; }
+@media(max-width:525px) {
+  #open-lesson { width:100%; }
+  #workshop .class-resources { column-gap:16px; }
+}
 #workshop figure { margin: 22px 0 16px; }
 #workshop video { display: block; width: 100%; height: auto; aspect-ratio: 8/5; background: #f7f4ec; border: 1px solid var(--border-strong); border-radius: 12px; }
 #workshop figcaption { margin-top: 9px; font-size: .9rem; line-height: 1.5; color: var(--text-muted); }
@@ -74,5 +93,6 @@
 @media (max-width: 525px) {
   .exercise-inputs { grid-template-columns: 1fr; gap: 8px; }
   #workshop .exercise-inputs a { padding-block: 9px; }
+  #workshop { scroll-margin-top: 7.5rem; }
 }
-@media (max-width: 525px) { #workshop { scroll-margin-top: 7.5rem; } }
+@media (max-width: 379px) { .trust-badge .badge-mode { display:none; } }

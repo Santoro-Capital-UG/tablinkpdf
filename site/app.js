@@ -2650,6 +2650,60 @@ async function init() {
   const params = new URLSearchParams(window.location.search);
   const demoParam = params.get("demo");
 
+  // The standalone editor omits this branch and the two public classroom files.
+  WEB_LESSON: if (!demoParam && params.get("lesson") === "july" && !state.sources.length &&
+      !state.reading && !/^#(?:files|audit|auditor)$/i.test(location.hash)) {
+    const note = document.getElementById("lesson-status");
+    const opening = sourceSequence;
+    const interrupted = () => state.reading || sourceSequence !== opening || state.sources.length ||
+      el.proDialog.open || /^#(?:files|audit|auditor)$/i.test(location.hash);
+    note.hidden = false;
+    note.textContent = "Opening the two practice PDFs and checking their links…";
+    try {
+      const {inputs} = await import("./lesson-inputs.js");
+      // An import can take a moment. Never replace a project or interrupt
+      // a file selection, another demo or a dialog opened in the meantime.
+      if (interrupted()) {
+        note.hidden = true;
+      } else {
+        const sources = inputs.map(item => ({
+          ...readPdfSource(item.filename, decodeSampleBytes(item)), workshop:true
+        }));
+        const pages = composePdfPages(sources);
+        const tabs = generateSidebarTabsPreset({totalPages:pages.length, count:12, edge:"right", mergedPages:pages});
+        if (pages.length !== 385 || tabs[0]?.targetPage !== 3 || tabs[6]?.targetPage !== 190) {
+          throw Error("Unexpected practice files");
+        }
+        resetProject("merge");
+        state.sources = sources;
+        state.mergedPages = pages;
+        state.hotspots = tabs;
+        state.currentPage = 3;
+        state.selectedHotspotId = tabs[6].id;
+        el.cfgCalDays.value = "31";
+        el.cfgTabCount.value = "12";
+        el.cfgTabEdge.value = "right";
+        el.simBreadcrumb.textContent = "Tap JUL in January, then JAN in July";
+        el.simClickCounter.textContent = "0 taps tested";
+        syncHeatmapToggleUi();
+        setMode("simulator");
+        refreshAllViews();
+        note.hidden = true;
+        openProDialog(null,true);
+      }
+    } catch {
+      if (state.reading || state.sources.length || el.proDialog.open || /^#(?:files|audit|auditor)$/i.test(location.hash)) {
+        note.hidden = true;
+      } else {
+        note.textContent = "The practice files couldn’t load. ";
+        const link = document.createElement("a");
+        link.href = document.getElementById("lesson-help").href + "#workshop";
+        link.textContent = "Open the exercise and download the PDFs individually.";
+        note.append(link);
+      }
+    }
+  }
+
   const handleHash = () => {
     const hash = window.location.hash.toLowerCase();
     if (hash === "#auditor" || hash === "#audit") {
