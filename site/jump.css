@@ -84,7 +84,8 @@
 }
 #workshop figure { margin: 22px 0 16px; }
 #workshop video { display: block; width: 100%; height: auto; aspect-ratio: 8/5; background: #f7f4ec; border: 1px solid var(--border-strong); border-radius: 12px; }
-#workshop figcaption { margin-top: 9px; font-size: .9rem; line-height: 1.5; color: var(--text-muted); }
+#workshop figcaption { display:flex; flex-wrap:wrap; align-items:center; gap:0 16px; font-size:.9rem; line-height:1.5; color:var(--text-muted); }
+#workshop figcaption a { display:inline-flex; min-height:44px; align-items:center; text-underline-offset:.18em; }
 .exercise-inputs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 #workshop .exercise-inputs a { display: block; padding: 14px; border: 1px solid var(--border-strong); border-radius: 12px; color: var(--sage-text); line-height: 1.45; font-weight: 650; background: var(--sage-soft); text-decoration: none; }
 #workshop .exercise-inputs a:hover { border-color: var(--sage); text-decoration: underline; }

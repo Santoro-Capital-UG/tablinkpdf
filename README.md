@@ -6,7 +6,7 @@ A designer needs to link January in the first file to July in the second. In our
 
 [![January and July from the two input files](site/assets/jump-share.png)](https://tablinkpdf.com/canva-pdf-merger-over-200-pages?utm_source=studio_readme&utm_medium=referral&utm_campaign=two_files)
 
-[Open both practice PDFs in the studio](https://tablinkpdf.com/?lesson=july&utm_source=class_readme) with all twelve month tabs in place. Save the two-page test or choose your own PDFs to replace the example. For a class, [share the exercise](https://tablinkpdf.com/canva-pdf-merger-over-200-pages#workshop) with its worksheet, two original files and 27-second walkthrough.
+[Open both practice PDFs in the studio](https://tablinkpdf.com/?lesson=july&utm_source=class_readme) with all twelve month tabs in place. Save the two-page test or choose your own PDFs to replace the example. For a class, [share the exercise](https://tablinkpdf.com/canva-pdf-merger-over-200-pages#workshop) with its worksheet and two original files. [Watch the 27-second video](https://tablinkpdf.com/link-planner-tabs-video) or [jump to the page 190 check](https://tablinkpdf.com/link-planner-tabs-video?t=11.24).
 
 The studio suggests month pages from readable headings. When a heading is missing, illustrated, or appears more than once, enter the destination yourself. Use **Check month pages** to review all twelve. Test the tap areas against your own artwork.
 
